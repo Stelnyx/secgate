@@ -11,8 +11,8 @@ Global rules in `~/.claude/CLAUDE.md` apply; this file holds only what is specif
   gitleaks osv-scanner trivy`); a missing one is reported as `n/a`, not an error.
 - Gate: `npm run check` = `check:deps`, `lint`, `test`, in the release workflow's order.
   `npm test` is 16 `node test/*.mjs` scripts chained with `&&`; `test/smoke.mjs` runs the
-  real scanners when installed and is the only one that needs `SECGATE_INTERNAL_TEST=1`
-  (`npm test` sets it). That variable makes Trivy skip `**/test/fixtures`.
+  real scanners when installed. `npm test` sets `SECGATE_INTERNAL_TEST=1` for smoke only:
+  Trivy fs skips `**/test/fixtures` and Trivy image skips Dockerfiles there (`lib/scanners.mjs`).
 - CI also runs `npm run test:coverage` (c8) and a self-scan of the checkout through the
   bundled action with `fail-on: critical,high`.
 
@@ -31,8 +31,8 @@ Global rules in `~/.claude/CLAUDE.md` apply; this file holds only what is specif
 - README and `ARCHITECTURE.md` updated when CLI flags, exit codes, scanners or the JSON,
   SARIF or HTML output change (CONTRIBUTING checklist).
 - A bullet under `[Unreleased]` in `CHANGELOG.md`.
-- No scan artifacts. A run from the repo root writes `secgate-v7-report.json`,
-  `SecGate.html` and, with `--format sarif`, `SecGate.sarif.json`; they are never committed.
+- No scan artifacts. A run writes `secgate-v7-report.json`, `<target-dir-name>.html` and,
+  with `--format sarif`, `<target-dir-name>.sarif.json` into the target; never committed.
 - `docs/adr/` records decisions (no network calls from the report, no hosted Semgrep
   registry rules). Reversing one updates its ADR in the same PR.
 
@@ -51,9 +51,9 @@ Global rules in `~/.claude/CLAUDE.md` apply; this file holds only what is specif
 
 ## Risk zones
 
-- `--apply` runs `npm audit fix` inside the scanned target (code execution against it),
-  gated by `SECGATE_CONFIRM_APPLY=1` or a TTY `y`. Never run it on a repo you do not trust;
-  the default (dry run) is the one to use in CI.
+- `--apply` runs `npm audit fix --ignore-scripts` inside the scanned target (writes its
+  lockfile and `node_modules`), gated by `SECGATE_CONFIRM_APPLY=1` or a TTY `y`. Never on a
+  repo you do not trust; the default (dry run) is the one to use in CI.
 - A target that looks like a multi-project workspace with no root `package.json` exits `2`
   unless `--allow-workspace` is passed.
 - `.secgate.config.json` is read from the scanned repo, so a PR can disable scanners;
