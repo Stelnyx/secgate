@@ -67,6 +67,7 @@
     "test:coverage": "c8 --reporter=text --reporter=lcov npm test",
     "lint": "eslint .",
     "scan": "node secgate.js .",
+    "check": "npm run check:deps && npm run lint && npm test",
     "check:deps": "node scripts/check-deps.mjs",
     "prepublishOnly": "npm run check:deps && npm test && npm run lint"
   },
