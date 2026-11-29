@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + [Semantic Ver
 
 ## [Unreleased]
 
+### Added
+- **Local Claude Code rules in `.claude/CLAUDE.md`** (commands, fixtures, PR checklist, release, risk zones), a one-line `AGENTS.md` that imports it for other tools, and an `npm run check` script that runs `check:deps`, `lint` and `test` in the release workflow's order. `.gitignore` keeps ignoring the rest of `.claude/`.
+
 ## [0.3.4] - 2026-11-20
 
 ### Fixed

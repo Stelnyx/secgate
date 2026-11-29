@@ -4,6 +4,7 @@ sec*.json
 !docs/index.html
 
 # Local agent state
-/.claude/
+/.claude/*
+!/.claude/CLAUDE.md
 /.a5c/logs/
 /.a5c/cache/
