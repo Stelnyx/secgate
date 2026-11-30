@@ -14,7 +14,7 @@ Against:
 - **Operational cost** — a SaaS control plane means running a DB, a web app, an auth system, billing, on-call rotations. That's headcount and cash we don't have as a solo-founder operation.
 - **Trust posture** — "no account, no telemetry" is a distinctive, defensible positioning. Once we phone home, we're just a cheaper Snyk.
 - **Security surface** — a cloud endpoint that receives scan data is a juicy target. A compromise leaks customer vulnerability data. Not having the endpoint removes the surface.
-- **Air-gap friendliness** — regulated customers (gov, finance, healthcare) cannot use SaaS tools. v1 working entirely offline opens that market.
+- **Air-gap friendliness** — regulated customers (gov, finance, healthcare) cannot use SaaS tools. SecGate's own code works offline; the wrapped scanners still need network access for rules and advisories, so a full scan is not air-gapped.
 - **Simpler mental model** — "SecGate is a CLI that writes files" is trivially understandable. No sign-up, no SDKs, no webhooks.
 
 For:
@@ -44,7 +44,7 @@ Monetization, if and when it appears, will come from:
 
 - Zero operational cost for the project. No servers, no on-call, no breach liability.
 - Clear positioning: "the anti-Snyk." Privacy-first, self-hosted by default.
-- Addressable market includes regulated / air-gapped customers excluded by SaaS tools.
+- Addressable market includes regulated customers excluded by SaaS tools; the orchestration and reporting layer works offline, but full scans still need network access for the wrapped scanners.
 - Reversibility — adding a dashboard later is easier than removing one.
 - No incentive misalignment: we cannot be tempted to mine customer scan data.
 
