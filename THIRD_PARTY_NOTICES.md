@@ -12,4 +12,4 @@ SecGate orchestrates external scanners. It does not ship their binaries or their
 | Trivy | Apache-2.0 | <https://github.com/aquasecurity/trivy> | invoked as a separate process; not bundled | VERIFIED (LICENSE, 2026-11-30) |
 | npm audit (npm CLI) | Artistic-2.0 | <https://docs.npmjs.com/cli/commands/npm-audit> | invoked as a separate process; not bundled | VERIFIED (npm 11.19.1 registry metadata, 2026-11-30) |
 
-Rule licenses may differ from the scanner engine licenses. Rules fetched from the Semgrep Registry keep their own licenses, and Semgrep-maintained rules are limited to internal business use under the Semgrep Rules License v1.0. See [`docs/licensing-audit.md`](docs/licensing-audit.md) for provenance evidence and open questions.
+Rule licenses may differ from the scanner engine licenses. Rules fetched from the Semgrep Registry keep their own licenses, and Semgrep-maintained rules are limited to internal business use under the Semgrep Rules License v1.0. See [`docs/licensing.md`](docs/licensing.md) for factual detail and verification sources.
