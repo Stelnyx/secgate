@@ -2,7 +2,7 @@ node_modules
 sec*.json
 *.sarif.json
 secgate-v7-report.json
-/*.html
+*.html
 !docs/index.html
 
 # Local agent state
