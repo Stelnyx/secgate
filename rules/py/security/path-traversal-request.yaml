@@ -1,0 +1,19 @@
+rules:
+  - id: stelnyx.py.security.path-traversal-request
+    languages: ["python"]
+    severity: ERROR
+    message: A filesystem path is built directly from request data.
+    metadata:
+      cwe: ["CWE-22: Improper Limitation of a Pathname to a Restricted Directory"]
+      owasp: ["A01:2021 - Broken Access Control"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: os.path.join($BASE, request.$SRC.get(...))
+          - pattern: os.path.join($BASE, request.$SRC[...])
+          - pattern: Path($BASE) / request.$SRC.get(...)
+          - pattern: Path($BASE) / request.$SRC[...]

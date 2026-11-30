@@ -1,0 +1,18 @@
+rules:
+  - id: stelnyx.py.security.django-debug-true
+    languages: ["python"]
+    severity: WARNING
+    message: Django DEBUG is set to True in a settings file.
+    metadata:
+      cwe: ["CWE-489: Active Debug Code"]
+      owasp: ["A05:2021 - Security Misconfiguration"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    paths:
+      include:
+        - "*settings*.py"
+    patterns:
+      - pattern: DEBUG = True

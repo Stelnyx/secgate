@@ -1,0 +1,19 @@
+rules:
+  - id: stelnyx.py.security.os-system-dynamic
+    languages: ["python"]
+    severity: ERROR
+    message: os.system builds a shell command from dynamic data.
+    metadata:
+      cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: os.system($CMD + $X)
+          - pattern: os.system(f"...{$X}...")
+          - pattern: os.popen($CMD + $X)
+          - pattern: os.popen(f"...{$X}...")

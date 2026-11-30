@@ -67,6 +67,9 @@ function runWithSemgrepStub(scanDir, semgrepPayloadStr) {
   const stub = path.join(stubDir, "semgrep");
   fs.writeFileSync(stub, `#!/bin/sh\ncat ${JSON.stringify(payloadFile)}\n`);
   fs.chmodSync(stub, 0o755);
+  const opengrepStub = path.join(stubDir, "opengrep");
+  fs.writeFileSync(opengrepStub, `#!/bin/sh\ncat ${JSON.stringify(payloadFile)}\n`);
+  fs.chmodSync(opengrepStub, 0o755);
   // The scan dir is not a git repository, where the real Gitleaks is skipped
   // (a coverage gap). This stand-in writes an empty report to --report-path.
   const gitleaksStub = path.join(stubDir, "gitleaks");

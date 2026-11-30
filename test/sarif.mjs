@@ -99,6 +99,15 @@ function runWithStubs(scanDir, stubs, args = []) {
     fs.chmodSync(shimPath, 0o755);
   }
 
+  // `auto` prefers Opengrep, so mirror the Semgrep stub onto that name too.
+  if (Object.hasOwn(stubs, "semgrep") && !Object.hasOwn(stubs, "opengrep")) {
+    const jsonFile = path.join(stubDir, "opengrep.json");
+    fs.writeFileSync(jsonFile, stubs.semgrep);
+    const shimPath = path.join(stubDir, "opengrep");
+    fs.writeFileSync(shimPath, `#!/bin/sh\ncat ${JSON.stringify(jsonFile)}\n`);
+    fs.chmodSync(shimPath, 0o755);
+  }
+
   const env = { ...process.env, PATH: `${stubDir}:${process.env.PATH}` };
 
   let code = 0;

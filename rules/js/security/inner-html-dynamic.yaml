@@ -1,0 +1,16 @@
+rules:
+  - id: stelnyx.js.security.inner-html-dynamic
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: Dynamic data is assigned to innerHTML, which parses it as markup.
+    metadata:
+      cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern: $EL.innerHTML = $X
+      - pattern-not: $EL.innerHTML = "..."

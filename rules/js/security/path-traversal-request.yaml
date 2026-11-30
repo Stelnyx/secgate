@@ -1,0 +1,19 @@
+rules:
+  - id: stelnyx.js.security.path-traversal-request
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: A filesystem path is built directly from request data.
+    metadata:
+      cwe: ["CWE-22: Improper Limitation of a Pathname to a Restricted Directory"]
+      owasp: ["A01:2021 - Broken Access Control"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: path.join($BASE, req.$SRC.$KEY)
+          - pattern: path.resolve($BASE, req.$SRC.$KEY)
+          - pattern: path.join($BASE, req.$SRC["..."])
+          - pattern: path.resolve($BASE, req.$SRC["..."])

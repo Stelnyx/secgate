@@ -1,0 +1,15 @@
+rules:
+  - id: stelnyx.js.security.jwt-decode-as-auth
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: A JWT is decoded without verification, so its claims cannot be trusted for authentication.
+    metadata:
+      cwe: ["CWE-347: Improper Verification of Cryptographic Signature"]
+      owasp: ["A07:2021 - Identification and Authentication Failures"]
+      confidence: MEDIUM
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern: jwt.decode(...)

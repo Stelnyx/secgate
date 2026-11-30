@@ -1,0 +1,17 @@
+rules:
+  - id: stelnyx.js.security.open-redirect
+    languages: ["javascript", "typescript"]
+    severity: WARNING
+    message: An Express redirect uses raw request data as its destination.
+    metadata:
+      cwe: ["CWE-601: URL Redirection to Untrusted Site"]
+      owasp: ["A01:2021 - Broken Access Control"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: res.redirect($REQ.$SRC)
+          - pattern: res.redirect($REQ[$KEY])

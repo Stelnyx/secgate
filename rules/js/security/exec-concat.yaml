@@ -1,0 +1,19 @@
+rules:
+  - id: stelnyx.js.security.exec-concat
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: A shell command is built from dynamic data before being executed.
+    metadata:
+      cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD + $X)
+          - pattern: execSync($CMD + $X)
+          - pattern: exec(`...${$X}...`)
+          - pattern: execSync(`...${$X}...`)
