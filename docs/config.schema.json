@@ -83,9 +83,20 @@
     },
     "customSemgrepRules": {
       "type": ["string", "null"],
-      "description": "Path to custom Semgrep rules directory or config file. Passed as --config=<path> in addition to --config=auto. Must resolve inside the scan target, else it is ignored with a warning. The path is passed to Semgrep unchanged, and Semgrep resolves a relative path against SecGate's working directory, not the target.",
+      "description": "Path to additional local rules directory or config file. Passed as an additional --config=<path> alongside the bundled rules. Must resolve inside the scan target, else it is ignored with a warning. The path is passed to the engine unchanged, and the engine resolves a relative path against SecGate's working directory, not the target.",
       "default": null,
       "examples": ["./rules/", ".semgrep/"]
+    },
+    "sastEngine": {
+      "type": "string",
+      "description": "SAST engine selection. 'auto' uses Opengrep when available, then Semgrep; explicit values require that engine. Both engines run the same local bundled rules; neither fetches registry rules.",
+      "enum": ["auto", "opengrep", "semgrep"],
+      "default": "auto"
+    },
+    "bundledRules": {
+      "type": "boolean",
+      "description": "Use the MIT rule pack bundled with SecGate. Set to false to run only customSemgrepRules; with no local rules configured the SAST step is skipped, never replaced by a registry fetch.",
+      "default": true
     },
     "requireScanners": {
       "type": "array",

@@ -37,5 +37,11 @@
   "_baselineFile": "Path to the baseline file (relative to target). Used by --baseline and --update-baseline. Must stay inside the target directory.",
 
   "customSemgrepRules": null,
-  "_customSemgrepRules": "Path to a custom Semgrep rules file/dir (relative to target). Null disables custom rules; built-in registry is always used."
+  "_customSemgrepRules": "Path to additional local rules (file/dir, relative to target). Null disables custom rules; the bundled rule pack still runs.",
+
+  "sastEngine": "auto",
+  "_sastEngine": "SAST engine: 'auto' prefers Opengrep, falls back to Semgrep. Both run the bundled local rules; no registry fetch. Explicit 'opengrep' or 'semgrep' requires that binary.",
+
+  "bundledRules": true,
+  "_bundledRules": "Use the MIT rule pack bundled with SecGate. False runs only customSemgrepRules; with no local rules the SAST step is skipped."
 }
