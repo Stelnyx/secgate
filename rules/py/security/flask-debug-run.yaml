@@ -1,0 +1,17 @@
+rules:
+  - id: stelnyx.py.security.flask-debug-run
+    languages: ["python"]
+    severity: WARNING
+    message: Flask debug mode is enabled in application startup code.
+    metadata:
+      cwe: ["CWE-489: Active Debug Code"]
+      owasp: ["A05:2021 - Security Misconfiguration"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: app.run(..., debug=True, ...)
+          - pattern: app.run(debug=True)

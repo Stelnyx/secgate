@@ -1,0 +1,19 @@
+rules:
+  - id: stelnyx.py.security.sql-string-build
+    languages: ["python"]
+    severity: ERROR
+    message: SQL is assembled with concatenation or interpolation at the execute call.
+    metadata:
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: $DB.execute($SQL + $X)
+          - pattern: $DB.execute(f"...{$X}...")
+          - pattern: $DB.executemany($SQL + $X)
+          - pattern: $DB.executemany(f"...{$X}...")

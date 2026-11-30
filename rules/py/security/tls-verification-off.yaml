@@ -1,0 +1,19 @@
+rules:
+  - id: stelnyx.py.security.tls-verification-off
+    languages: ["python"]
+    severity: ERROR
+    message: TLS certificate verification is disabled for an outbound HTTP request.
+    metadata:
+      cwe: ["CWE-295: Improper Certificate Validation"]
+      owasp: ["A02:2021 - Cryptographic Failures"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: requests.get($URL, ..., verify=False, ...)
+          - pattern: requests.post($URL, ..., verify=False, ...)
+          - pattern: requests.request($METHOD, $URL, ..., verify=False, ...)
+          - pattern: httpx.get($URL, ..., verify=False, ...)

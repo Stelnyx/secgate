@@ -1,0 +1,16 @@
+rules:
+  - id: stelnyx.py.security.eval-dynamic-input
+    languages: ["python"]
+    severity: ERROR
+    message: eval executes dynamic Python code; use a safe parser or a fixed operation instead.
+    metadata:
+      cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern: eval($X)
+      - pattern-not: eval("...")
