@@ -8,15 +8,23 @@ runs:
     - name: Install security scanners
       shell: bash
       run: |
-        pip install --quiet semgrep
-        curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
-          | sudo tar -xz -C /usr/local/bin gitleaks
-        curl -sSL -o /tmp/osv-scanner \
+        # semgrep 1.187.0 — latest stable on PyPI at 2026-11-30 (https://pypi.org/pypi/semgrep/json)
+        pip install --quiet "semgrep==1.187.0"
+
+        # gitleaks v8.21.2 — checksum from the release checksums file
+        curl -fsSL -o /tmp/gitleaks.tar.gz \
+          https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz
+        echo "5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba  /tmp/gitleaks.tar.gz" | sha256sum -c -
+        sudo tar -xz -C /usr/local/bin -f /tmp/gitleaks.tar.gz gitleaks
+
+        # osv-scanner v2.3.5 — checksum from the release SHA256SUMS file
+        curl -fsSL -o /tmp/osv-scanner \
           https://github.com/google/osv-scanner/releases/download/v2.3.5/osv-scanner_linux_amd64
+        echo "bb30c580afe5e757d3e959f4afd08a4795ea505ef84c46962b9a738aa573b41b  /tmp/osv-scanner" | sha256sum -c -
         sudo install -m 755 /tmp/osv-scanner /usr/local/bin/osv-scanner
-        curl -sSL https://aquasecurity.github.io/trivy-repo/deb/public.key \
-          | sudo gpg --dearmor -o /usr/share/keyrings/trivy.gpg
-        echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" \
-          | sudo tee /etc/apt/sources.list.d/trivy.list
-        sudo apt-get update -qq
-        sudo apt-get install -y trivy
+
+        # trivy v0.76.2 — pinned GitHub release tarball, checksum from the release checksums file
+        curl -fsSL -o /tmp/trivy.tar.gz \
+          https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz
+        echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  /tmp/trivy.tar.gz" | sha256sum -c -
+        sudo tar -xz -C /usr/local/bin -f /tmp/trivy.tar.gz trivy
