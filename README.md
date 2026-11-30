@@ -21,7 +21,7 @@ One command. One report. One exit code.
 
 ---
 
-**SecGate** orchestrates five security scanners (**Semgrep, Gitleaks, osv-scanner, Trivy, and npm audit**) behind a single command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings. No account and no telemetry. SecGate itself sends nothing over the network; the wrapped scanners fetch rules and advisories, and the HTML report makes no external requests (see [Network access](#network-access)).
+**SecGate** orchestrates five security scanners (**Semgrep, Gitleaks, osv-scanner, Trivy, and npm audit**) behind a single command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings. No account and no telemetry from SecGate's own code. SecGate itself sends nothing over the network; the wrapped scanners fetch rules and advisories (and Semgrep may send its own metrics), and the HTML report makes no external requests (see [Network access](#network-access)).
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ How it works inside: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 **Status.** Early release (`v0.3.3`). From `v0.3.0` on, the tag-triggered release workflow publishes to npm with provenance and creates the signed GitHub Release; `v0.2.14` was published to npm without provenance and without a GitHub Release. Report vulnerabilities via [SECURITY.md](SECURITY.md).
 
-**Accuracy contract.** SecGate's aggregation pipeline is deterministic — same inputs produce JSON-byte-identical findings, score, and gate status across every run. Findings are sorted by scanner, file, line, column and rule, so their order does not depend on which scanner finishes first or on the order a scanner lists its results in. Report files embed a timestamp, so they are byte-identical only when the inputs, the scanner versions and the timestamp are the same: set `SECGATE_TIMESTAMP` (ISO 8601, e.g. `2026-01-01T00:00:00Z`) or, if it is unset, `SOURCE_DATE_EPOCH` (Unix seconds). Both pin `timestamp` in the JSON report and the audit log; an unparsable value exits 2. Without them the timestamp is the wall-clock time. Scanner versions and rule databases are not pinned by SecGate. Two test suites lock the contract:
+**Accuracy contract.** SecGate's aggregation pipeline is deterministic — given identical scanner output, the same inputs produce JSON-byte-identical findings, score, and gate status across every run. Findings are sorted by scanner, file, line, column and rule, so their order does not depend on which scanner finishes first or on the order a scanner lists its results in. Report files embed a timestamp, so they are byte-identical only when the inputs, the scanner versions and the timestamp are the same: set `SECGATE_TIMESTAMP` (ISO 8601, e.g. `2026-01-01T00:00:00Z`) or, if it is unset, `SOURCE_DATE_EPOCH` (Unix seconds). Both pin `timestamp` in the JSON report and the audit log; an unparsable value exits 2. Without them the timestamp is the wall-clock time. Scanner versions and rule databases are not pinned by SecGate, so scanner output itself changes over time: registry rules, advisory databases and tool versions can make two scans days apart report different findings. Two test suites lock the contract:
 
 - `test/determinism.mjs` — JSON byte-equality across reruns, order-stable dedup, override + ignore applied identically, byte-identical JSON and HTML report files from two CLI runs with `SECGATE_TIMESTAMP` set, and the same report when the scanners finish in the opposite order and Trivy lists its results in the opposite order.
 - `test/golden-secgate.mjs` — hand-crafted 11-finding fixture; expected counts, score (`22`), and gate status are inline so any change surfaces in code review.
@@ -111,11 +111,11 @@ A missing scanner binary is skipped and listed in the report, but it is a covera
 
 ## Network access
 
-SecGate's own code makes **no network calls**: no telemetry, no account, no phone-home, and the report is written to local files. One exception: four of the five wrapped scanners need the internet. The HTML report makes no external requests: it uses system fonts and loads no remote CSS, scripts or images.
+SecGate's own code makes **no network calls**: no telemetry of its own, no account, no phone-home, and the report is written to local files. One exception: four of the five wrapped scanners need the internet. The HTML report makes no external requests: it uses system fonts and loads no remote CSS, scripts or images.
 
 | Scanner | Network use |
 |---------|-------------|
-| Semgrep | Downloads its rules from the Semgrep Registry (`--config=auto`), then runs them against your files. With registry rules, Semgrep sends its own usage metrics to Semgrep, Inc. by default ([Semgrep metrics](https://docs.semgrep.dev/metrics)); SecGate does not change that setting. |
+| Semgrep | Downloads its rules from the Semgrep Registry (`--config=auto`), then runs them against your files. With rules fetched from the registry, Semgrep's default `--metrics auto` sends aggregate usage metrics to Semgrep, Inc.; `--metrics off` or `SEMGREP_SEND_METRICS=off` disables them ([Semgrep metrics](https://docs.semgrep.dev/metrics), accessed 2026-11-30). SecGate does not pass a metrics flag. |
 | Gitleaks | None — scans your git history locally. |
 | npm audit | Queries the npm registry's advisory API for your dependency tree. |
 | osv-scanner | Queries the OSV.dev API for advisories matching your dependency manifests. |
@@ -769,3 +769,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md). Report vulnerabilities privately per [
 ## License
 
 [MIT](LICENSE) — © Stelnyx
+
+## Third-party tools and licenses
+
+SecGate invokes external scanners as separate processes; it does not bundle their binaries or rule databases. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the tools and licenses, and [`docs/licensing.md`](docs/licensing.md) for factual detail and verification sources.

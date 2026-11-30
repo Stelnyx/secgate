@@ -1,5 +1,7 @@
 node_modules
 sec*.json
+*.sarif.json
+secgate-v7-report.json
 *.html
 !docs/index.html
 

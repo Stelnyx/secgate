@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SecGate — A single-command security gate for CI/CD</title>
-<meta name="description" content="SecGate orchestrates Semgrep, Gitleaks, osv-scanner, Trivy and npm audit behind one command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings. No account, no telemetry. MIT.">
+<meta name="description" content="SecGate orchestrates Semgrep, Gitleaks, osv-scanner, Trivy and npm audit behind one command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings. No account; no telemetry from SecGate itself. MIT.">
 <meta name="theme-color" content="#0a0a0a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SecGate — A single-command security gate for CI/CD">
-<meta property="og:description" content="Five open-source scanners. One command. One report. One exit code. No account, no telemetry, MIT.">
+<meta property="og:description" content="Five open-source scanners. One command. One report. One exit code. No account, no telemetry from SecGate itself, MIT.">
 <meta property="og:url" content="https://stelnyx.github.io/SecGate/">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%2300cc66' d='M50 2C54 38 62 46 98 50C62 54 54 62 50 98C46 62 38 54 2 50C38 46 46 38 50 2Z'/%3E%3C/svg%3E">
@@ -190,7 +190,7 @@ footer .meta{color:var(--faint)}
     </div>
     <h1>Five scanners.<br>One gate. One <span class="accent">exit code</span>.</h1>
     <p class="lede">SecGate orchestrates <strong>Semgrep, Gitleaks, osv-scanner, Trivy and npm audit</strong> behind a single command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings.</p>
-    <p class="sub">No account. No telemetry. The report is written to local files. SecGate does not ship its own analysis engine. The value is <strong>orchestration, normalization, and one exit code</strong>.</p>
+    <p class="sub">No account. No telemetry from SecGate itself. The report is written to local files. SecGate does not ship its own analysis engine. The value is <strong>orchestration, normalization, and one exit code</strong>.</p>
 
     <div class="install" id="install">
       <span class="cmd"><span class="prompt">$ </span><span id="cmd-text">npx @stelnyx/secgate .</span></span>
@@ -284,7 +284,7 @@ footer .meta{color:var(--faint)}
       <tr><td><strong>Trivy</strong></td><td>IaC + license + base-image CVEs</td><td><span class="tag net">Network</span></td></tr>
     </tbody>
   </table>
-  <p style="margin-top:16px">SecGate itself makes <strong>no network calls</strong>: no telemetry, no phone-home. Four of the five wrapped scanners need the internet to fetch rules or advisories. The HTML report makes no external requests: it uses system fonts. "No telemetry" is exact; "fully air-gapped" is not, because of the scanners. Run offline and the network scanners degrade or skip, which SecGate reports. There is no offline mode.</p>
+  <p style="margin-top:16px">SecGate itself makes <strong>no network calls</strong>: no telemetry of its own, no phone-home. Four of the five wrapped scanners need the internet to fetch rules or advisories, and Semgrep may send its own metrics when it fetches registry rules. The HTML report makes no external requests: it uses system fonts. "No telemetry from SecGate" is exact; "fully air-gapped" is not, because of the scanners. Run offline and the network scanners degrade or skip, which SecGate reports. There is no offline mode.</p>
 </section>
 
 <section id="honesty">
@@ -315,7 +315,7 @@ footer .meta{color:var(--faint)}
     <dt>Does my code leave my machine?</dt>
     <dd>SecGate itself makes no network calls and writes the report locally. Semgrep downloads its rules from the Semgrep Registry. npm audit, osv-scanner and Trivy query advisory databases with dependency data or image coordinates; Trivy also pulls image layers for image scans. On first run, osv-scanner and Trivy may download vulnerability databases; SecGate prints a note before those scanners start. Offline, those four scanners degrade or skip and SecGate reports it, so the scan can end INCOMPLETE (exit <code>2</code>).</dd>
     <dt>Is it deterministic?</dt>
-    <dd>Yes. The same inputs produce JSON-byte-identical findings, score and gate status every run. Report files embed a timestamp; set <code>SECGATE_TIMESTAMP</code> or <code>SOURCE_DATE_EPOCH</code> to pin it. Scanner versions and rule databases are not pinned by SecGate. Two test suites lock the contract: <code>determinism.mjs</code> and an 11-finding <code>golden-secgate.mjs</code> fixture.</dd>
+    <dd>Yes: given identical scanner output, the same inputs produce JSON-byte-identical findings, score and gate status every run. Report files embed a timestamp; set <code>SECGATE_TIMESTAMP</code> or <code>SOURCE_DATE_EPOCH</code> to pin it. Scanner output itself is not stable over time: SecGate does not pin scanner versions, registry rules or advisory databases, so scans run at different times can differ. Two test suites lock the contract: <code>determinism.mjs</code> and an 11-finding <code>golden-secgate.mjs</code> fixture.</dd>
     <dt>What do I need installed?</dt>
     <dd>Node ≥ 18. npm audit ships with Node.js. The other four scanners are separate installs on your <code>PATH</code> (<code>brew install semgrep gitleaks osv-scanner trivy</code> on macOS). A missing scanner shows as <code>n/a</code> and, when it applies, makes a scan without blocking findings end INCOMPLETE (exit <code>2</code>). Disable scanners you do not want in <code>.secgate.config.json</code>.</dd>
     <dt>Can it handle large workspaces?</dt>

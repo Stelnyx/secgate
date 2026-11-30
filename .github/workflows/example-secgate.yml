@@ -29,7 +29,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Install the external scanners at the versions pinned in this repo.
       # SecGate skips any tool that is not on PATH. In your own repository,
@@ -52,7 +52,7 @@ jobs:
       # Upload HTML + JSON as build artifacts (always, even on failure).
       - name: Upload HTML + JSON report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: secgate-report-${{ github.run_number }}
           path: |
@@ -64,7 +64,7 @@ jobs:
       # Requires security-events: write permission and Code Scanning enabled on the repo.
       - name: Upload SARIF to Code Scanning
         if: always() && steps.secgate.outputs.sarif-path != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: ${{ steps.secgate.outputs.sarif-path }}
           category: secgate

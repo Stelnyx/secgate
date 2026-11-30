@@ -28,7 +28,7 @@ All comparisons reflect the **free / open-source tier** of each product as of 20
 | **Self-hosted / air-gapped** | self-hosted yes; not air-gapped (scanners fetch rules and advisory data) | no (SaaS only on free) | yes | yes | no |
 | **Bundled orchestration** | **yes** | — | no (single tool) | no | yes (SaaS) |
 | **No account / signup required** | **yes** | no | yes | yes | no |
-| **No telemetry by default** | **yes** (ADR-0005) | no | yes | yes | no |
+| **No telemetry by default** | **yes for SecGate's own code** (ADR-0005; wrapped scanners have their own metrics) | no | yes | yes | no |
 | **Single HTML report across all scanners** | **yes** | dashboard only | per-scan | per-scan | dashboard only |
 | **CI-first CLI** | **yes** | yes | yes | yes | partial |
 
@@ -40,7 +40,7 @@ All comparisons reflect the **free / open-source tier** of each product as of 20
 - You want **one command** that runs five scanners and gives one verdict.
 - You need **local, self-hosted** scanning with no SaaS account.
 - You want **zero lock-in** — every scanner is independently installable.
-- You want **zero telemetry** by default.
+- You want **zero telemetry from the orchestrator** by default (wrapped scanners have their own metrics).
 - You're a solo founder / small team and can't afford Snyk seats.
 
 ### Snyk wins when
@@ -74,7 +74,7 @@ Among the tools above, SecGate is the only one that:
 
 1. **Bundles five best-in-class OSS scanners** behind one CLI.
 2. **Requires zero config** — `npx @stelnyx/secgate .` runs npm audit with no extra installs, plus Semgrep, Gitleaks, osv-scanner and Trivy when they are on `PATH`. Missing scanners are reported as not run (`n/a`); the run exits `2` (INCOMPLETE) when a scanner that applies did not run and there are no blocking findings, or when none ran.
-3. **Ships no telemetry, no account, no dashboard** — output is local files.
+3. **Ships no telemetry of its own, no account, no dashboard** — output is local files.
 4. **Stays MIT-licensed and free forever** — no seat caps, no commercial restrictions.
 5. **Produces one normalized report** — one JSON schema, one HTML file, across all scanners.
 

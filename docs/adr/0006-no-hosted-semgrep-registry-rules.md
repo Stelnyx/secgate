@@ -31,7 +31,7 @@ The Semgrep engine (Community Edition, LGPL 2.1) is not the constraint. The rule
 
 ### Neutral
 
-- Semgrep sends its own usage metrics when it uses registry rules. SecGate does not change that setting, and the README discloses it.
+- With rules fetched from the Semgrep Registry, Semgrep's default `--metrics auto` sends aggregate usage metrics to Semgrep, Inc.; `--metrics off` or `SEMGREP_SEND_METRICS=off` disables them ([Semgrep metrics](https://docs.semgrep.dev/metrics), accessed 2026-11-30). SecGate does not pass a metrics flag, and the README discloses it.
 - The other wrapped scanners (Trivy and its databases, osv-scanner and OSV.dev, the npm audit API, Gitleaks) have their own terms. They need the same review before any hosted tier.
 
 ## Alternatives Considered
