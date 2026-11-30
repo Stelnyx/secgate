@@ -1,0 +1,17 @@
+rules:
+  - id: stelnyx.js.security.dangerous-inner-html
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: React dangerouslySetInnerHTML receives dynamic content without a local sanitizer call.
+    metadata:
+      cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern: '<$TAG dangerouslySetInnerHTML={{__html: $X}} />'
+      - pattern-not: '<$TAG dangerouslySetInnerHTML={{__html: "..."}} />'
+      - pattern-not: '<$TAG dangerouslySetInnerHTML={{__html: sanitizeHtml($Y)}} />'

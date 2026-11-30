@@ -1,0 +1,20 @@
+rules:
+  - id: stelnyx.js.security.vm-dynamic-script
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: The Node vm API is executing a script that is not a fixed string literal.
+    metadata:
+      cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: vm.runInNewContext($X)
+          - pattern: vm.runInThisContext($X)
+          - pattern: vm.runInContext($X)
+      - pattern-not: vm.runInNewContext("...")
+      - pattern-not: vm.runInThisContext("...")

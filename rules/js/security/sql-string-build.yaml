@@ -1,0 +1,19 @@
+rules:
+  - id: stelnyx.js.security.sql-string-build
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: SQL is assembled with concatenation or interpolation at the query call.
+    metadata:
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: $DB.query($SQL + $X)
+          - pattern: $DB.execute($SQL + $X)
+          - pattern: $DB.query(`...${$X}...`)
+          - pattern: $DB.execute(`...${$X}...`)

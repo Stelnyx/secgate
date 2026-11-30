@@ -1,0 +1,19 @@
+rules:
+  - id: stelnyx.js.security.eval-dynamic-input
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: Dynamic code execution with a non-literal argument can run attacker-controlled code.
+    metadata:
+      cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: new Function($X)
+      - pattern-not: eval("...")
+      - pattern-not: new Function("...")
