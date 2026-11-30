@@ -1,0 +1,2 @@
+c80b5fd4304021f2fed287c1b3717749beb011f2:test/fixtures/sast/js/security/hardcoded-client-secret.client.js:generic-api-key:5
+c80b5fd4304021f2fed287c1b3717749beb011f2:test/fixtures/sast/js/security/hardcoded-client-secret.client.js:stripe-access-token:2
