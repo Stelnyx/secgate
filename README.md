@@ -769,3 +769,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md). Report vulnerabilities privately per [
 ## License
 
 [MIT](LICENSE) — © Stelnyx
+
+## Third-party tools and licenses
+
+SecGate invokes external scanners as separate processes; it does not bundle their binaries or rule databases. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the tools, licenses and verification status.
