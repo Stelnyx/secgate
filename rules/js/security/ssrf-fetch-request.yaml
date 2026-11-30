@@ -1,0 +1,20 @@
+rules:
+  - id: stelnyx.js.security.ssrf-fetch-request
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: An HTTP client receives a URL taken directly from request data, which can reach internal hosts.
+    metadata:
+      cwe: ["CWE-918: Server-Side Request Forgery"]
+      owasp: ["A10:2021 - Server-Side Request Forgery"]
+      confidence: MEDIUM
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: fetch($REQ.$SRC)
+          - pattern: axios.get($REQ.$SRC)
+          - pattern: axios($REQ.$SRC)
+      - pattern-not: fetch("...")
+      - pattern-not: axios.get("...")

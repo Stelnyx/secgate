@@ -1,0 +1,17 @@
+rules:
+  - id: stelnyx.js.security.insecure-cookie-flags
+    languages: ["javascript", "typescript"]
+    severity: WARNING
+    message: A cookie is explicitly configured without a safe HttpOnly or Secure flag.
+    metadata:
+      cwe: ["CWE-614: Sensitive Cookie in HTTPS Session Without Secure Attribute", "CWE-1004: Sensitive Cookie Without HttpOnly Flag"]
+      owasp: ["A05:2021 - Security Misconfiguration"]
+      confidence: MEDIUM
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: 'res.cookie($NAME, $VALUE, {httpOnly: false})'
+          - pattern: 'res.cookie($NAME, $VALUE, {secure: false})'

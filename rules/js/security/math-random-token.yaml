@@ -1,0 +1,22 @@
+rules:
+  - id: stelnyx.js.security.math-random-token
+    languages: ["javascript", "typescript"]
+    severity: ERROR
+    message: Math.random is used to create a token, session identifier or nonce.
+    metadata:
+      cwe: ["CWE-338: Use of Cryptographically Weak Pseudo-Random Number Generator"]
+      owasp: ["A02:2021 - Cryptographic Failures"]
+      confidence: MEDIUM
+      category: security
+      license: MIT
+      author: Stelnyx
+      pack-version: "1.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: 'const $NAME = Math.random()'
+          - pattern: 'let $NAME = Math.random()'
+          - pattern: 'const $NAME = Math.random().toString(...)'
+          - pattern: 'let $NAME = Math.random().toString(...)'
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: '(?i).*(token|session|nonce).*'
