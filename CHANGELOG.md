@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + [Semantic Ver
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-03
+
 ### Added
 - **Bundled SAST rule pack and Opengrep-first engine.** `rules/` now ships
   30 original MIT-licensed rules for JavaScript/TypeScript and Python, with
@@ -516,7 +518,9 @@ Initial public release to npm as `@stelnyx/secgate`.
 - npm publish with provenance (`--provenance`).
 - Risk scoring and exit code semantics: exit `0` = clean or low/medium only; exit `1` = CRITICAL or HIGH findings present.
 
-[Unreleased]: https://github.com/Stelnyx/secgate/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/Stelnyx/secgate/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/Stelnyx/secgate/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/Stelnyx/secgate/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/Stelnyx/secgate/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/Stelnyx/secgate/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/Stelnyx/secgate/compare/v0.3.0...v0.3.1
