@@ -1,5 +1,5 @@
 name: Install security scanners
-description: Install Semgrep (the SAST fallback), Gitleaks, osv-scanner, and Trivy at pinned versions.
+description: Install Opengrep (SAST), Semgrep (the SAST fallback), Gitleaks, osv-scanner, and Trivy at pinned versions.
 author: Stelnyx
 
 runs:
@@ -8,6 +8,14 @@ runs:
     - name: Install security scanners
       shell: bash
       run: |
+        # opengrep v2.1.0 — static linux x86-64 binary, checksum computed from the
+        # pinned release asset (the release publishes cosign signatures, not a
+        # checksums file)
+        curl -fsSL -o /tmp/opengrep \
+          https://github.com/opengrep/opengrep/releases/download/v2.1.0/opengrep_linux_x86
+        echo "d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974  /tmp/opengrep" | sha256sum -c -
+        sudo install -m 755 /tmp/opengrep /usr/local/bin/opengrep
+
         # semgrep 1.187.0 — latest stable on PyPI at 2026-11-30 (https://pypi.org/pypi/semgrep/json)
         pip install --quiet "semgrep==1.187.0"
 
