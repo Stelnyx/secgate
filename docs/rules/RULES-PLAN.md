@@ -1,6 +1,6 @@
 # Plan: original local SAST rules, Opengrep-first engine, reusable module
 
-Status: **implemented on `main`**; this document is the design record, not current status. See [`PROVENANCE.md`](PROVENANCE.md), [`docs/coverage.md`](../coverage.md), and [ADR-0007](../adr/0007-own-rules-opengrep.md) for the shipped behavior. One deviation: CI still installs Semgrep only, so the fallback is what runs there; installing Opengrep in CI remains a separate operational change.
+Status: **implemented on `main`**; this document is the design record, not current status. See [`PROVENANCE.md`](PROVENANCE.md), [`docs/coverage.md`](../coverage.md), and [ADR-0007](../adr/0007-own-rules-opengrep.md) for the shipped behavior.
 
 Date: 2026-11-30. Branch: `feat/own-sast-rules`, based on `main` at `a3ea244` (PR #108 merged).
 

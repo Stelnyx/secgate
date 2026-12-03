@@ -47,7 +47,7 @@ Opengrep is a compatible engine under LGPL-2.1. Both engines accept the Semgrep 
 - The bundled pack is smaller than the Semgrep Registry. Coverage is intentionally high-signal JavaScript/TypeScript and Python, not broad language coverage.
 - Stelnyx now owns rule quality, false-positive tuning and tests. `customSemgrepRules` is the escape hatch for missing languages or project-specific patterns.
 - The CLI still carries the `semgrep` scanner name for backward compatibility, even when Opengrep runs. User-facing docs call it the SAST slot.
-- CI currently installs Semgrep but not Opengrep. The fallback keeps CI working; installing Opengrep there is a separate operational change.
+- CI installs Opengrep `v2.1.0` and keeps Semgrep as the fallback, so the self-scan exercises the same engine precedence users get.
 
 ### Neutral
 
