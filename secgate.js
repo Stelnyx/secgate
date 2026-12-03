@@ -135,15 +135,18 @@ Config file (.secgate.config.json in target):
   severityOverrides  Array of {rule, severity} to override matched findings
   ignore             Array of signatures to drop entirely
   baselineFile       Path to baseline JSON (default: .secgate-baseline.json)
-  customSemgrepRules Path to additional semgrep rules (passed as --config=<path>)
+  customSemgrepRules Path to additional local SAST rules (passed as --config=<path>)
+  sastEngine         SAST engine: auto (Opengrep, then Semgrep), opengrep, semgrep
+  bundledRules       Use the bundled MIT SAST rule pack (default: true)
   requireScanners    Array of scanners that must run (exit 2 if one did not,
                      if the value is not an array, or if a name is unknown)
 
 Precedence: CLI flag > config file > defaults
 
-Scanners: npm audit needs only Node.js. Semgrep, Gitleaks, osv-scanner and
-Trivy must be installed separately and on PATH; a scanner that is missing is
-reported as "n/a", never as a clean 100 / 100.
+Scanners: npm audit needs only Node.js. Opengrep (or Semgrep), Gitleaks,
+osv-scanner and Trivy must be installed separately and on PATH; a scanner that
+is missing is reported as "n/a", never as a clean 100 / 100. The SAST step runs
+the bundled MIT rules locally and never fetches registry rules.
 
 Exit codes:
   0  PASS — no findings matching failOn severities (or all matched baseline)

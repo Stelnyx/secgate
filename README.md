@@ -6,7 +6,7 @@
 
 **A single-command security gate for CI/CD.**
 
-Semgrep · Gitleaks · osv-scanner · Trivy · npm audit
+Opengrep / Semgrep · Gitleaks · osv-scanner · Trivy · npm audit
 One command. One report. One exit code.
 
 <p>
@@ -21,13 +21,13 @@ One command. One report. One exit code.
 
 ---
 
-**SecGate** orchestrates five security scanners (**Semgrep, Gitleaks, osv-scanner, Trivy, and npm audit**) behind a single command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings. No account and no telemetry from SecGate's own code. SecGate itself sends nothing over the network; the wrapped scanners fetch rules and advisories (and Semgrep may send its own metrics), and the HTML report makes no external requests (see [Network access](#network-access)).
+**SecGate** orchestrates five security scanners (**SAST via Opengrep or Semgrep, Gitleaks, osv-scanner, Trivy, and npm audit**) behind a single command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings. No account and no telemetry from SecGate's own code. SecGate itself sends nothing over the network; the SAST step runs a bundled MIT rule pack locally, the other scanners fetch advisories, and the HTML report makes no external requests (see [Network access](#network-access)).
 
 ```mermaid
 flowchart LR
   T[Target directory] --> SG[SecGate CLI]
   C[.secgate.config.json] --> SG
-  SG --> S[Semgrep, Gitleaks, npm audit, osv-scanner, Trivy]
+  SG --> S[SAST (Opengrep/Semgrep), Gitleaks, npm audit, osv-scanner, Trivy]
   S --> SG
   SG --> J[secgate-v7-report.json]
   SG --> H[repo.html]
@@ -39,9 +39,9 @@ How it works inside: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 **Positioning.** SecGate is a **triage accelerator**, not a defect oracle. The wrapped scanners are noisy on their own. SecGate's job is to surface what's actionable and demote the rest in the HTML report; see [What we demote (and why)](#what-we-demote-and-why).
 
-**Status.** Early release (`v0.3.3`). From `v0.3.0` on, the tag-triggered release workflow publishes to npm with provenance and creates the signed GitHub Release; `v0.2.14` was published to npm without provenance and without a GitHub Release. Report vulnerabilities via [SECURITY.md](SECURITY.md).
+**Status.** Early release (`v0.3.4`). The Opengrep-first SAST engine and bundled MIT rule pack are on `main` and ship in the next release; the published `v0.3.4` tarball still runs `semgrep --config=auto`. From `v0.3.0` on, the tag-triggered release workflow publishes to npm with provenance and creates the signed GitHub Release; `v0.2.14` was published to npm without provenance and without a GitHub Release. Report vulnerabilities via [SECURITY.md](SECURITY.md).
 
-**Accuracy contract.** SecGate's aggregation pipeline is deterministic — given identical scanner output, the same inputs produce JSON-byte-identical findings, score, and gate status across every run. Findings are sorted by scanner, file, line, column and rule, so their order does not depend on which scanner finishes first or on the order a scanner lists its results in. Report files embed a timestamp, so they are byte-identical only when the inputs, the scanner versions and the timestamp are the same: set `SECGATE_TIMESTAMP` (ISO 8601, e.g. `2026-01-01T00:00:00Z`) or, if it is unset, `SOURCE_DATE_EPOCH` (Unix seconds). Both pin `timestamp` in the JSON report and the audit log; an unparsable value exits 2. Without them the timestamp is the wall-clock time. Scanner versions and rule databases are not pinned by SecGate, so scanner output itself changes over time: registry rules, advisory databases and tool versions can make two scans days apart report different findings. Two test suites lock the contract:
+**Accuracy contract.** SecGate's aggregation pipeline is deterministic — given identical scanner output, the same inputs produce JSON-byte-identical findings, score, and gate status across every run. Findings are sorted by scanner, file, line, column and rule, so their order does not depend on which scanner finishes first or on the order a scanner lists its results in. Report files embed a timestamp, so they are byte-identical only when the inputs, the scanner versions and the timestamp are the same: set `SECGATE_TIMESTAMP` (ISO 8601, e.g. `2026-01-01T00:00:00Z`) or, if it is unset, `SOURCE_DATE_EPOCH` (Unix seconds). Both pin `timestamp` in the JSON report and the audit log; an unparsable value exits 2. Without them the timestamp is the wall-clock time. Scanner versions, the SAST engine and its rule pack, and advisory databases are not pinned by SecGate, so scanner output itself changes over time: a newer engine, an edited rule pack or an updated advisory database can make two scans report different findings. `--debug` prints the selected engine, its version, the rule pack version and the rule digest. Two test suites lock the contract:
 
 - `test/determinism.mjs` — JSON byte-equality across reruns, order-stable dedup, override + ignore applied identically, byte-identical JSON and HTML report files from two CLI runs with `SECGATE_TIMESTAMP` set, and the same report when the scanners finish in the opposite order and Trivy lists its results in the opposite order.
 - `test/golden-secgate.mjs` — hand-crafted 11-finding fixture; expected counts, score (`22`), and gate status are inline so any change surfaces in code review.
@@ -78,7 +78,7 @@ npx @stelnyx/secgate .
 
 Runs every scanner it finds on your `PATH` against the current directory, writes a JSON report, a single-file HTML report, and (optionally) SARIF. Exit `0` on clean, `1` on CRITICAL/HIGH findings, `2` when the scan is incomplete (a scanner that applies did not run) or no scanner could run.
 
-Without extra installs only **npm audit** runs (it ships with Node.js, and needs a `package.json` plus lockfile in the target). **Semgrep, Gitleaks, osv-scanner and Trivy** run only when they are installed and on `PATH` — see [Prerequisites](#prerequisites). Missing scanners are listed in a `WARNING: N of 5 scanners ran` line and shown as `n/a`, never as a pass.
+Without extra installs only **npm audit** runs (it ships with Node.js, and needs a `package.json` plus lockfile in the target). **The SAST step (Opengrep, falling back to Semgrep), Gitleaks, osv-scanner and Trivy** run only when an engine or the scanner is installed and on `PATH` — see [Prerequisites](#prerequisites). Missing scanners are listed in a `WARNING: N of 5 scanners ran` line and shown as `n/a`, never as a pass.
 
 ---
 
@@ -91,7 +91,7 @@ SecGate wraps five existing open-source scanners, runs them against a directory,
 - **One SARIF 2.1.0 file** ready for GitHub Code Scanning upload
 - **One exit code** — `1` when CRITICAL or HIGH findings are present; blocks CI
 
-SecGate does not ship its own analysis engine. Every finding originates from one of the five underlying tools. The value is **orchestration, normalization, and a single exit code.**
+SecGate does not ship its own analysis engine. It ships its own **SAST rules** (an original MIT pack), and every finding originates from one of the five underlying tools. The value is **orchestration, normalization, and a single exit code.**
 
 ---
 
@@ -99,7 +99,7 @@ SecGate does not ship its own analysis engine. Every finding originates from one
 
 | Scanner       | Category                  | Notes                                                                 |
 |---------------|---------------------------|-----------------------------------------------------------------------|
-| **Semgrep**   | SAST (static code)        | `--config=auto` rules. Extend via `customSemgrepRules`. **Downloads its rules from the Semgrep Registry (network).** |
+| **SAST** (Opengrep / Semgrep) | Static code analysis | Runs the bundled MIT rule pack from `rules/` through **Opengrep** when it is on `PATH`, otherwise **Semgrep**. Neither engine fetches registry rules (`--config=auto`, `p/` and `r/` are refused). Extend with `customSemgrepRules` (local path only). **Local; no network.** |
 | **Gitleaks**  | Secrets & credentials     | Git history only: the committed changes of the repository that contains the target. Uncommitted files are not scanned, and a target outside a git repository is skipped. Secrets redacted. Local. |
 | **npm audit** | Node dependencies (SCA)   | Runs when `package.json` present. **Queries the npm registry advisory API (network).** |
 | **osv-scanner** | Polyglot SCA            | npm, PyPI, Go, Cargo, Maven, RubyGems, Packagist, NuGet, Pub. **Queries the OSV.dev API (network).** |
@@ -111,21 +111,21 @@ A missing scanner binary is skipped and listed in the report, but it is a covera
 
 ## Network access
 
-SecGate's own code makes **no network calls**: no telemetry of its own, no account, no phone-home, and the report is written to local files. One exception: four of the five wrapped scanners need the internet. The HTML report makes no external requests: it uses system fonts and loads no remote CSS, scripts or images.
+SecGate's own code makes **no network calls**: no telemetry of its own, no account, no phone-home, and the report is written to local files. The SAST step is also local: it runs the bundled rule pack with Opengrep or Semgrep and fetches nothing. The other three wrapped scanners need the internet. The HTML report makes no external requests: it uses system fonts and loads no remote CSS, scripts or images.
 
 | Scanner | Network use |
 |---------|-------------|
-| Semgrep | Downloads its rules from the Semgrep Registry (`--config=auto`), then runs them against your files. With rules fetched from the registry, Semgrep's default `--metrics auto` sends aggregate usage metrics to Semgrep, Inc.; `--metrics off` or `SEMGREP_SEND_METRICS=off` disables them ([Semgrep metrics](https://docs.semgrep.dev/metrics), accessed 2026-11-30). SecGate does not pass a metrics flag. |
+| SAST (Opengrep / Semgrep) | **None.** Runs the bundled MIT rules from `rules/` locally. No registry fetch; `--config=auto`, `p/`, `r/` and remote URL configs are refused. When Semgrep is the engine, SecGate passes `--metrics=off` and `--disable-version-check` (and sets `SEMGREP_SEND_METRICS=off`), so it sends no usage metrics ([Semgrep metrics](https://docs.semgrep.dev/metrics), accessed 2026-12-02). |
 | Gitleaks | None — scans your git history locally. |
 | npm audit | Queries the npm registry's advisory API for your dependency tree. |
 | osv-scanner | Queries the OSV.dev API for advisories matching your dependency manifests. |
 | Trivy | Downloads/updates its vulnerability database; pulls image layers when scanning container images. |
 
-So "no telemetry" is exact for SecGate's own code; Semgrep's metrics (above) are Semgrep's, and "fully air-gapped" is not — run SecGate offline and Semgrep, `npm audit`, `osv-scanner`, and `Trivy` will degrade or skip (which SecGate reports). On first run, `osv-scanner` and Trivy may download vulnerability databases; SecGate prints a one-line note before starting those scanners so the initial delay is not mistaken for a hang. There is no offline mode.
+So "no telemetry" is exact for SecGate's own code and the SAST step; the advisory lookups above are the wrapped scanners'. "Fully air-gapped" is not — run SecGate offline and `npm audit`, `osv-scanner`, and `Trivy` will degrade or skip (which SecGate reports); SAST still runs from the local rule pack. On first run, `osv-scanner` and Trivy may download vulnerability databases; SecGate prints a one-line note before starting those scanners so the initial delay is not mistaken for a hang. There is no offline mode beyond the SAST step's default.
 
-### Semgrep rules licensing
+### SAST rules licensing
 
-SecGate does not include or redistribute any Semgrep rules. When Semgrep is installed, SecGate runs your own `semgrep` binary on your machine with `--config=auto`, so Semgrep fetches the rules from the Semgrep Registry and you use them for your own internal business purposes under the [Semgrep Rules License v1.0](https://semgrep.dev/legal/rules-license), or under each third-party rule's own license. Semgrep is a trademark of Semgrep, Inc. SecGate is not affiliated with or endorsed by Semgrep, Inc. Any future hosted service follows [ADR-0006](docs/adr/0006-no-hosted-semgrep-registry-rules.md): it will not run Semgrep-maintained registry rules on customer code.
+SecGate ships its own SAST rule pack in `rules/`, written by Stelnyx and licensed **MIT**; see [`docs/rules/PROVENANCE.md`](docs/rules/PROVENANCE.md). It does not include or redistribute rules from the Semgrep Registry. The engines are separate processes: **Opengrep** is LGPL-2.1 and is preferred when on `PATH`; **Semgrep Community Edition** is LGPL-2.1 and is the fallback. SecGate invokes whichever is installed with the local rule directories and never with `--config=auto`. Custom rules added through `customSemgrepRules` keep their own licenses. Semgrep and Opengrep are trademarks of their respective owners; SecGate is not affiliated with or endorsed by Semgrep, Inc. Any future hosted service follows [ADR-0006](docs/adr/0006-no-hosted-semgrep-registry-rules.md) and [ADR-0007](docs/adr/0007-own-rules-opengrep.md).
 
 ---
 
@@ -182,14 +182,19 @@ SecGate is **not** a SOC platform, a compliance tool, or a vulnerability managem
 
 ## Prerequisites
 
-Node.js `>=18`. npm audit needs nothing else. The other four scanners are separate installs and must be on `PATH`; any scanner that is not installed is skipped and reported as `n/a`. Use `--require <tools>` to make a missing scanner exit `2`.
+Node.js `>=18`. npm audit needs nothing else. The SAST engine (**Opengrep preferred, Semgrep fallback**), Gitleaks, osv-scanner and Trivy are separate installs and must be on `PATH`; any scanner that is not installed is skipped and reported as `n/a`. If neither Opengrep nor Semgrep is installed, the SAST step is skipped (a coverage gap). Use `--require <tools>` to make a missing scanner exit `2`.
 
 ```bash
+# SAST engine — Opengrep (preferred)
+curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh | bash
+
+# Optional Semgrep fallback
+pip install semgrep
+
 # macOS
-brew install semgrep gitleaks osv-scanner trivy
+brew install gitleaks osv-scanner trivy
 
 # Linux
-pip install semgrep
 # gitleaks:    https://github.com/gitleaks/gitleaks#installing
 # osv-scanner: https://github.com/google/osv-scanner#installation
 # trivy:       https://aquasecurity.github.io/trivy/latest/getting-started/installation/
@@ -371,7 +376,9 @@ Create `.secgate.config.json` in your scan target directory. All fields are opti
   "ignore": ["*CVE-2024-12345", "npm:some-old-package@*"],
   "excludePaths": ["test/fixtures/**"],
   "baselineFile": ".secgate-baseline.json",
-  "customSemgrepRules": "./rules/"
+  "customSemgrepRules": "./rules/",
+  "sastEngine": "auto",
+  "bundledRules": true
 }
 ```
 
@@ -397,7 +404,9 @@ JSON Schema: [`docs/config.schema.json`](docs/config.schema.json)
 | `ignore`             | `string[]`      | `[]`                       | Drop findings whose signature matches (glob `*` supported)                  |
 | `excludePaths`       | `string[]`      | `[]`                       | Drop findings whose file matches (glob `*`, relative to target). Applied after the scanners run |
 | `baselineFile`       | `string`        | `.secgate-baseline.json`   | Path to baseline file (relative to target)                                  |
-| `customSemgrepRules` | `string\|null` | `null`                     | Extra `--config=<path>` passed to semgrep                                   |
+| `customSemgrepRules` | `string\|null` | `null`                     | Extra local SAST rules directory or file, passed to the engine as `--config=<path>`. Must resolve inside the target |
+| `sastEngine`         | `string`        | `"auto"`                   | `"auto"` uses Opengrep when on `PATH`, then Semgrep; `"opengrep"` or `"semgrep"` requires that engine. Both run the bundled local rules |
+| `bundledRules`       | `boolean`       | `true`                     | Run the bundled MIT rule pack. `false` runs only `customSemgrepRules`; with no local rules the SAST step is skipped, never a registry fetch |
 | `requireScanners`    | `string[]`      | `[]`                       | Scanners that must run (`semgrep`, `gitleaks`, `npm`, `osv`, `trivy`); exit `2` if one did not. A non-array value or an unknown name also exits `2`. `--require` overrides it |
 
 ### Precedence
@@ -597,7 +606,7 @@ Each run writes:
 
 ```json
 {
-  "version": "0.3.3",
+  "version": "0.3.4",
   "timestamp": "ISO 8601",
   "target": "/absolute/path",
   "mode": "dry-run | apply",
@@ -673,7 +682,7 @@ Each run writes:
 }
 ```
 
-Also present: `toolSkipReason` (scanner → reason), `suppressions` (`{ count, byRule }`), `baselineDiff` (`{ netNew, baselineMatchedCount }`, with `--baseline`), `ignoredTargetPolicy` (with `--ignore-target-policy`), and per finding `scanMode`/`image` (Trivy image) and `baseline` (with `--baseline`). The `secgate` tool emits one finding, `no-lockfile` (type `policy`).
+Also present: `toolSkipReason` (scanner → reason), `suppressions` (`{ count, byRule }`), `baselineDiff` (`{ netNew, baselineMatchedCount }`, with `--baseline`), `ignoredTargetPolicy` (with `--ignore-target-policy`), and per finding `scanMode`/`image` (Trivy image) and `baseline` (with `--baseline`). The `secgate` tool emits one finding, `no-lockfile` (type `policy`). `--debug` prints the selected SAST engine, its version, the rule pack version and the rule digest; those are diagnostic output, not report fields.
 
 ### Severity tiers
 
@@ -682,7 +691,7 @@ Every finding is normalized to one of five tiers at the `addFinding()` ingress:
 | Tier        | Meaning                                                                                  |
 |-------------|------------------------------------------------------------------------------------------|
 | **CRITICAL**| Exploitable now — secrets, CVSS ≥ 9, hardcoded-credential SAST rules                      |
-| **HIGH**    | High-impact — CVSS 7.0–8.9, Semgrep `ERROR`, rated `HIGH` upstream                        |
+| **HIGH**    | High-impact — CVSS 7.0–8.9, SAST engine `ERROR`, rated `HIGH` upstream                   |
 | **MEDIUM**  | Meaningful — CVSS 4.0–6.9, `WARNING`, `MODERATE`                                          |
 | **LOW**     | Informational — CVSS < 4.0, `INFO`, `NOTE`                                                |
 | **UNKNOWN** | Upstream provided no severity or an unrecognized value — surfaced rather than miscounted |
@@ -732,6 +741,7 @@ The `riskScore` in the report is the sum of these weights across all findings no
 | [`docs/aggregation.md`](docs/aggregation.md)           | Aggregation pipeline contract: pipeline stages, score formula, gate rule       |
 | [`docs/comparison.md`](docs/comparison.md)             | Feature matrix vs Snyk / Trivy / Semgrep / Aikido                              |
 | [`docs/coverage.md`](docs/coverage.md)                 | Scanner-to-category matrix, explicit gaps                                      |
+| [`docs/rules/PROVENANCE.md`](docs/rules/PROVENANCE.md) | Bundled SAST rule pack: authorship, clean-room process, MIT license            |
 | [`docs/tuning.md`](docs/tuning.md)                     | Thresholds, baselines, suppression, CI vs local defaults                       |
 | [`docs/threat-model.md`](docs/threat-model.md)         | STRIDE analysis, trust boundaries, mitigations                                 |
 | [`docs/adr/`](docs/adr/)                               | Architecture decision records                                                  |
@@ -752,7 +762,7 @@ SecGate is the open-source input layer for a broader security workflow. The **co
 
 | Tier | Scanners | Findings | HTML report | Hosted shareable link | Branded cover | Trend storage |
 |---|---|---|---|---|---|---|
-| **recon** | all 5 (Semgrep · Gitleaks · npm audit · osv-scanner · Trivy) | all (curated + strict profiles) | yes (single file) | no | no | no |
+| **recon** | all 5 (Opengrep/Semgrep · Gitleaks · npm audit · osv-scanner · Trivy) | all (curated + strict profiles) | yes (single file) | no | no | no |
 | **standard** | all 5 | all | yes | yes (persistent URL) | no | yes (per-repo history) |
 | **enterprise** | all 5 + custom rule packs | all | yes | yes | yes (logo, client, accent color) | yes (org-wide rollup) |
 

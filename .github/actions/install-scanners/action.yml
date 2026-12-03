@@ -1,5 +1,5 @@
 name: Install security scanners
-description: Install Semgrep, Gitleaks, osv-scanner, and Trivy at pinned versions.
+description: Install Semgrep (the SAST fallback), Gitleaks, osv-scanner, and Trivy at pinned versions.
 author: Stelnyx
 
 runs:

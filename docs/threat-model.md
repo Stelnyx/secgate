@@ -12,7 +12,7 @@ STRIDE-based threat model for SecGate.
 
 ## Scope
 
-SecGate is a Node.js CLI that orchestrates upstream scanners (Semgrep, Gitleaks, npm audit, osv-scanner, Trivy) against a target directory, aggregates findings, emits JSON + HTML reports, and optionally runs `npm audit fix`.
+SecGate is a Node.js CLI that orchestrates upstream scanners (Opengrep or Semgrep for SAST, Gitleaks, npm audit, osv-scanner, Trivy) against a target directory, aggregates findings, emits JSON + HTML reports, and optionally runs `npm audit fix`. SAST runs the bundled MIT rule pack locally; no registry rules are fetched.
 
 This document covers the CLI and its immediate runtime context. It does **not** cover vulnerabilities in upstream scanners themselves (report those upstream).
 
@@ -49,7 +49,7 @@ flowchart LR
 | Zone | Trust level | Controlled by |
 |------|-------------|---------------|
 | SecGate CLI process | Trusted (this repo) | Stelnyx |
-| Upstream scanner binaries | Semi-trusted: whatever binary is first on `PATH`; SecGate does not pin or verify versions | Semgrep, Gitleaks project, Google, Aqua, npm |
+| Upstream scanner binaries | Semi-trusted: whatever binary is first on `PATH`; SecGate does not pin or verify versions | Opengrep, Semgrep, Gitleaks project, Google, Aqua, npm |
 | Scanned repository contents | **Untrusted** (can be adversarial) | End user / customer / PR author |
 | CI environment | Trusted (customer-owned, but holds secrets) | End user |
 
@@ -74,7 +74,7 @@ Ranked by blast radius.
 | Actor | Capability | Likelihood |
 |-------|-----------|-----------|
 | **Malicious scanned repo** — attacker submits PR with hostile code / lifecycle scripts / crafted filenames | Arbitrary file contents, arbitrary `package.json` scripts, symlinks | **High** — primary attack surface for any hosted CI scanner |
-| **Compromised scanner binary** — upstream registry hijack, supply-chain attack on Semgrep/Trivy/etc. | Code exec at SecGate's privilege level | Low-Medium — historical precedent exists |
+| **Compromised scanner binary** — upstream registry hijack, supply-chain attack on Opengrep/Semgrep/Trivy/etc. | Code exec at SecGate's privilege level | Low-Medium — historical precedent exists |
 | **Malicious CI workflow** — attacker with write access to `.github/workflows/` invokes SecGate with hostile flags | Full CI env access already; SecGate is not the primary control | Medium — out of scope (customer-owned). `--ignore-target-policy` and `--require` are workflow flags, so an attacker who can edit the workflow can drop them |
 | **Malicious config in the scanned repo** — hostile `.secgate.config.json` | Turn scanners off, lower severities, ignore or exclude findings, point `customSemgrepRules` at rules inside the repo | **High** for pull-request CI — mitigated by `--require` and `--ignore-target-policy` (see Tampering). The file is parsed with `JSON.parse` and never executed; `baselineFile` and `customSemgrepRules` must resolve inside the target |
 
@@ -86,7 +86,7 @@ Ranked by blast radius.
 
 | Threat | Mitigation |
 |--------|-----------|
-| Attacker substitutes a fake scanner binary on `$PATH` | SecGate runs the first matching binary on `PATH` and does not verify it. Install scanners from a controlled source (this repo's CI uses `.github/actions/install-scanners`, which pins versions). The composite action runs `npx @stelnyx/secgate@latest` unless `secgate-path` is set, so the CLI version is not pinned either |
+| Attacker substitutes a fake scanner binary on `$PATH` | SecGate runs the first matching binary on `PATH` and does not verify it. For SAST, `auto` prefers Opengrep, then Semgrep; `sastEngine` can require one. Install scanners from a controlled source (this repo's CI uses `.github/actions/install-scanners`, which pins versions). The composite action runs `npx @stelnyx/secgate@latest` unless `secgate-path` is set, so the CLI version is not pinned either |
 | Forged HTML report uploaded as "SecGate output" | Reports are advisory, not authoritative. Real CI gate is exit code from SecGate process run on fresh artifacts |
 
 ### T — Tampering
@@ -119,7 +119,7 @@ Ranked by blast radius.
 
 | Threat | Mitigation |
 |--------|-----------|
-| Scanned repo contains ReDoS-triggering pattern that hangs Semgrep | SecGate wraps scanner invocations with hard process timeouts. A scanner timeout is reported as `error` / inconclusive, never `clean`. Document: CI-level job timeout as belt-and-braces |
+| Scanned repo contains ReDoS-triggering pattern that hangs the SAST engine | SecGate wraps scanner invocations with hard process timeouts. A scanner timeout is reported as `error` / inconclusive, never `clean`. Document: CI-level job timeout as belt-and-braces |
 | Giant binary blobs inflate scan runtime | SecGate performs a bounded preflight walk, skips common dependency/VCS/build/vendor directories, skips symlinks, caps depth/file count/file size, and fails with a clear message when limits are exceeded |
 | Multi-project workspace contains many nested `node_modules` and `.git` directories | SecGate detects workspace-like targets and asks the user to scan a single project or pass `--allow-workspace` intentionally |
 | Fork bomb via malicious scanner substitute | Covered by Spoofing mitigations (pinning) |
@@ -146,7 +146,7 @@ sequenceDiagram
 
   User->>CLI: secgate <path> [--apply]
   CLI->>FS: stat + resolve path, bounded preflight walk
-  CLI->>Scanners: execFile(semgrep, gitleaks, osv-scanner, trivy, npm audit)
+  CLI->>Scanners: execFile(opengrep|semgrep, gitleaks, osv-scanner, trivy, npm audit)
   Scanners->>FS: read files (no exec)
   Scanners-->>CLI: JSON on stdout (Gitleaks: temp report file)
   CLI->>CLI: parse + normalize + score
@@ -183,7 +183,7 @@ Cross-referenced with epic **#29 (hardening epic)**.
 
 ## Out of Scope
 
-- Vulnerabilities in Semgrep/Gitleaks/osv-scanner/Trivy/npm themselves — report upstream.
+- Vulnerabilities in Opengrep/Semgrep/Gitleaks/osv-scanner/Trivy/npm themselves — report upstream.
 - Customer CI environment misconfiguration.
 - End-user remediation decisions (false-positive acceptance is a user responsibility).
 
@@ -195,5 +195,6 @@ Cross-referenced with epic **#29 (hardening epic)**.
 |------|--------|
 | 2026-04-23 | Initial publication |
 | 2026-11-20 | Aligned with the `v0.3.3` code: execFile, config threat actor, Gitleaks redaction, HTML font request, shipped SBOM and signing |
+| 2026-12-03 | SAST is local with the bundled MIT rules through Opengrep (preferred) or Semgrep; no registry fetch. Semgrep fallback forces metrics off |
 
 See also: [`coverage.md`](coverage.md), [`tuning.md`](tuning.md), [`adr/`](adr/), [`../SECURITY.md`](../SECURITY.md).

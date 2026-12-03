@@ -3,6 +3,7 @@ Perform a security scan on the target directory. Target = $ARGUMENTS if provided
 ## Step 1 — Detect tools
 
 ```bash
+which opengrep 2>/dev/null && echo "opengrep:ok" || echo "opengrep:missing"
 which semgrep 2>/dev/null && echo "semgrep:ok" || echo "semgrep:missing"
 which gitleaks 2>/dev/null && echo "gitleaks:ok" || echo "gitleaks:missing"
 which npm 2>/dev/null && echo "npm:ok" || echo "npm:missing"
@@ -14,11 +15,19 @@ If ALL missing: report it, list install commands, stop.
 
 ## Step 2 — Run scanners (only tools that exist)
 
-**semgrep:**
+**SAST (Opengrep preferred, Semgrep fallback):**
+
+SAST uses local rules only. Set `RULES_DIR` to a local rule file or directory: the `rules/` directory when this skill lives in the SecGate repo, or a path the user supplies. Do not use `--config=auto`, `p/`, `r/` or remote configs. If no local rules are available, skip SAST and list it as not run.
+
 ```bash
-semgrep --config=auto --json <target> 2>/dev/null
+# Opengrep when installed
+opengrep scan --config="$RULES_DIR" --json <target> 2>/dev/null
+
+# Else Semgrep, with registry metrics and version checks off
+semgrep scan --config="$RULES_DIR" --json --metrics=off --disable-version-check <target> 2>/dev/null
 ```
-Parse `.results[]` → `check_id`=signature, `extra.severity`=severity, `extra.message`=message, `path`+`start.line`=location.
+
+Parse `.results[]` → `check_id`=signature, `extra.severity`=severity, `extra.message`=message, `path`+`start.line`=location. The bundled pack covers JavaScript/TypeScript and Python.
 
 **gitleaks:**
 ```bash
@@ -73,7 +82,7 @@ CRITICAL=10pts, HIGH=6pts, MEDIUM=3pts, LOW=1pt. Sum = risk score.
  Date:   <ISO timestamp>
 ═══════════════════════════════════
 
-TOOLS: semgrep ✓  gitleaks ✓  npm-audit ✓  osv-scanner ✓  trivy ✓
+TOOLS: sast (opengrep|semgrep) ✓  gitleaks ✓  npm-audit ✓  osv-scanner ✓  trivy ✓
 STATUS: PASS | FAIL
 RISK SCORE: <n>
 
@@ -114,3 +123,4 @@ Zero findings → print `NO FINDINGS — clean scan`.
 - Never fabricate findings
 - Read flagged files before confirming a finding
 - Recommendations must be specific commands, not generic advice
+- Never fetch registry rules or use `--config=auto`; SAST runs local rules only

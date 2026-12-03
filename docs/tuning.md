@@ -4,7 +4,7 @@
 
 # Tuning SecGate
 
-How to adjust severity thresholds, baseline noisy findings, suppress rules, toggle scanners, and tune CI vs local defaults. This document reflects the `v0.3.3` CLI.
+How to adjust severity thresholds, baseline noisy findings, suppress rules, toggle scanners, select the SAST engine, and tune CI vs local defaults. This document reflects the `v0.3.4` CLI.
 
 ---
 
@@ -165,9 +165,33 @@ Any scanner set to `false` is skipped and reported as `status: "skipped"` with r
 
 ### Missing scanner binaries
 
-A scanner whose binary is not on `$PATH` is reported as `skipped` with reason `not installed`. Since `v0.3.0` that is a coverage gap: if the scanner applies to the project, a scan with no blocking findings ends `INCOMPLETE` with exit `2` instead of `PASS`. To skip a scanner on purpose, set it to `false` in `.secgate.config.json` as shown above; a disabled scanner is not a gap.
+A scanner whose binary is not on `$PATH` is reported as `skipped` with reason `not installed`. Since `v0.3.0` that is a coverage gap: if the scanner applies to the project, a scan with no blocking findings ends `INCOMPLETE` with exit `2` instead of `PASS`. For SAST, install Opengrep (preferred) or Semgrep; `sastEngine: "auto"` uses whichever is present. To skip a scanner on purpose, set it to `false` in `.secgate.config.json` as shown above; a disabled scanner is not a gap.
 
 There are no `--disable` or `--only` CLI flags; scanner selection lives in the config file. `--require` does the opposite: it makes a scanner mandatory.
+
+---
+
+## SAST Engine and Rules
+
+The SAST slot runs a local rule pack. It does not use `--config=auto` and does not fetch Semgrep Registry rules; `p/`, `r/` and remote URL/git configs are refused. The scanner key stays `semgrep` for compatibility, and findings still carry `tool: "semgrep"`.
+
+```json
+{
+  "sastEngine": "auto",
+  "bundledRules": true,
+  "customSemgrepRules": "./rules/"
+}
+```
+
+| Key | Default | Behavior |
+|-----|---------|----------|
+| `sastEngine` | `"auto"` | `"auto"` uses **Opengrep** when it is on `PATH`, then **Semgrep**. `"opengrep"` or `"semgrep"` requires that engine; if it is missing the SAST step is skipped. |
+| `bundledRules` | `true` | Runs the 30-rule MIT pack in `rules/`. Set to `false` to run only `customSemgrepRules`; with no local rules the SAST step is skipped, never replaced by a registry fetch. |
+| `customSemgrepRules` | `null` | Extra local rule file or directory inside the target, passed as an additional `--config`. It keeps its own license. |
+
+The bundled pack is JavaScript/TypeScript and Python. Both engines accept the same rule DSL. When Semgrep is the fallback, SecGate passes `--metrics=off` and `--disable-version-check`, and sets `SEMGREP_SEND_METRICS=off` in the child environment. `scanners.semgrep: false` disables the SAST slot regardless of which engine would run.
+
+With `--debug`, SecGate prints the resolved engine, engine version, rule-pack version and rule digest. These are diagnostic output only; they are not fields in the JSON report or SARIF, so the report schema is unchanged. See [`rules/PROVENANCE.md`](rules/PROVENANCE.md) and [ADR-0007](adr/0007-own-rules-opengrep.md).
 
 ---
 
@@ -212,9 +236,10 @@ Every external scanner invocation has a hard process timeout. The default is
 is reported as `status: "error"` with an inconclusive timeout reason, never as
 `clean`.
 
-`osv-scanner` and Trivy may download vulnerability databases on first run.
-SecGate prints a note before starting those scanners. In CI, keep a job-level
-timeout as a belt-and-braces guard around the whole workflow.
+SAST does not download rules: it runs the bundled local pack. `osv-scanner` and
+Trivy may download vulnerability databases on first run, and npm audit queries
+the npm advisory API. SecGate prints a note before starting those scanners. In
+CI, keep a job-level timeout as a belt-and-braces guard around the whole workflow.
 
 ---
 
@@ -244,9 +269,10 @@ jobs:
 
       - name: Install scanners
         run: |
-          brew install semgrep gitleaks osv-scanner trivy || \
-          (pip install semgrep && \
-           curl -sSfL https://raw.githubusercontent.com/gitleaks/gitleaks/master/install.sh | sh && \
+          # SAST: Opengrep preferred; install Semgrep instead if that is your policy.
+          curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh | bash
+          brew install gitleaks osv-scanner trivy || \
+          (curl -sSfL https://raw.githubusercontent.com/gitleaks/gitleaks/master/install.sh | sh && \
            curl -sSfL https://raw.githubusercontent.com/google/osv-scanner/main/scripts/install.sh | sh && \
            curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh)
 
@@ -331,7 +357,7 @@ cat secgate-v7-report.json | jq '.findings[] | select(.severity=="CRITICAL")'
 cat secgate-v7-report.json | jq '.tools'
 ```
 
-If a scanner reports `"error"` state, read its reason in `toolSkipReason` and re-run with `--debug`, which prints the first 1,000 characters of each scanner's raw output and, when JSON parsing fails, the parse error with the first 200 bytes.
+If a scanner reports `"error"` state, read its reason in `toolSkipReason` and re-run with `--debug`, which prints the first 1,000 characters of each scanner's raw output and, when JSON parsing fails, the parse error with the first 200 bytes. For SAST it also prints the resolved engine, engine version, rule-pack version and rule digest.
 
 ---
 

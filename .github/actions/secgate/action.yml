@@ -1,5 +1,5 @@
 name: SecGate Security Gate
-description: Run SecGate security scanners (Semgrep, Gitleaks, osv-scanner, Trivy, npm audit) and optionally upload SARIF to GitHub Code Scanning.
+description: Run SecGate security scanners (SAST via Opengrep or Semgrep, Gitleaks, osv-scanner, Trivy, npm audit) and optionally upload SARIF to GitHub Code Scanning.
 author: Stelnyx
 
 branding:
