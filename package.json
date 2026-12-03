@@ -1,7 +1,7 @@
 {
   "name": "@stelnyx/secgate",
   "version": "0.3.6",
-  "description": "Tiny security gate for CI/CD — orchestrates Opengrep/Semgrep, Gitleaks, osv-scanner, Trivy, and npm audit with a premium HTML report.",
+  "description": "Tiny security gate for CI/CD — orchestrates Opengrep SAST (Semgrep fallback), Gitleaks, osv-scanner, Trivy, and npm audit with a premium HTML report.",
   "type": "module",
   "bin": {
     "secgate": "secgate.js"

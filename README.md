@@ -6,7 +6,7 @@
 
 **A single-command security gate for CI/CD.**
 
-Opengrep / Semgrep · Gitleaks · osv-scanner · Trivy · npm audit
+Opengrep (Semgrep fallback) · Gitleaks · osv-scanner · Trivy · npm audit
 One command. One report. One exit code.
 
 <p>
@@ -21,13 +21,13 @@ One command. One report. One exit code.
 
 ---
 
-**SecGate** orchestrates five security scanners (**SAST via Opengrep or Semgrep, Gitleaks, osv-scanner, Trivy, and npm audit**) behind a single command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings. No account and no telemetry from SecGate's own code. SecGate itself sends nothing over the network; the SAST step runs a bundled MIT rule pack locally, the other scanners fetch advisories, and the HTML report makes no external requests (see [Network access](#network-access)).
+**SecGate** orchestrates five security scanners (**SAST via Opengrep, falling back to Semgrep, Gitleaks, osv-scanner, Trivy, and npm audit**) behind a single command. It normalizes their output into one report and fails the pipeline on CRITICAL or HIGH findings. No account and no telemetry from SecGate's own code. SecGate itself sends nothing over the network; the SAST step runs a bundled MIT rule pack locally, the other scanners fetch advisories, and the HTML report makes no external requests (see [Network access](#network-access)).
 
 ```mermaid
 flowchart LR
   T[Target directory] --> SG[SecGate CLI]
   C[.secgate.config.json] --> SG
-  SG --> S[SAST (Opengrep/Semgrep), Gitleaks, npm audit, osv-scanner, Trivy]
+  SG --> S[SAST (Opengrep, Semgrep fallback), Gitleaks, npm audit, osv-scanner, Trivy]
   S --> SG
   SG --> J[secgate-v7-report.json]
   SG --> H[repo.html]
