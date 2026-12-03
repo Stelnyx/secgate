@@ -412,8 +412,8 @@ jobs:
           set -euo pipefail
           PKG_VERSION="${RELEASE_TAG#v}"
           PREDICATE=""
-          for i in $(seq 1 10); do
-            PREDICATE="$(npm view "@stelnyx/secgate@${PKG_VERSION}" dist.attestations.provenance.predicateType 2>/dev/null || true)"
+          for i in $(seq 1 30); do
+            PREDICATE="$(npm view --prefer-online "@stelnyx/secgate@${PKG_VERSION}" dist.attestations.provenance.predicateType 2>/dev/null || true)"
             if [ "$PREDICATE" = "https://slsa.dev/provenance/v1" ]; then break; fi
             echo "Waiting for @stelnyx/secgate@${PKG_VERSION} provenance (attempt $i, got: '$PREDICATE')"
             sleep 20
