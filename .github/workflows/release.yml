@@ -230,7 +230,10 @@ jobs:
       id-token: write
       contents: write
       actions: read
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@5a775b367a56d5bd118a224a811bba288150a563 # v2.0.0
+    # The SLSA generator resolves its builder from this ref and rejects commit
+    # SHAs, so it must stay on the release tag even though other actions are
+    # SHA-pinned.
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.0.0
     with:
       base64-subjects: ${{ needs.build.outputs.provenance_subjects }}
       provenance-name: secgate-${{ github.ref_name }}.intoto.jsonl
