@@ -45,7 +45,7 @@ Options considered included per-file HTML with external CSS/JS, multi-file SPA, 
 
 - Rendering logic lives in `secgate.js` alongside report generation. If the renderer grows, we can extract to a `lib/report/` module — not needed at current size.
 
-### Implementation status (v0.3.5)
+### Implementation status (v0.3.6)
 
 The renderer now lives in `lib/report.mjs` (`renderHtml`) and builds on the shared `@stelnyx/report-theme` shell. It still writes one HTML file with inline CSS and inline images, but it differs from the decision above in two ways: there is no JavaScript and no per-scanner tabs (sections are plain anchors in a sidebar). The theme shell would add `<link>` tags to Google Fonts by default, so SecGate passes `skipInterFont: true`; the report makes no external requests and uses system fonts, as this ADR requires. A test in `test/engine.mjs` guards this.
 
