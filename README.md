@@ -39,7 +39,7 @@ How it works inside: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 **Positioning.** SecGate is a **triage accelerator**, not a defect oracle. The wrapped scanners are noisy on their own. SecGate's job is to surface what's actionable and demote the rest in the HTML report; see [What we demote (and why)](#what-we-demote-and-why).
 
-**Status.** Early release (`v0.3.6`). The Opengrep-first SAST engine and bundled MIT rule pack ship in this release. From `v0.3.0` on, the tag-triggered release workflow publishes to npm with provenance and creates the signed GitHub Release; `v0.2.14` was published to npm without provenance and without a GitHub Release. Report vulnerabilities via [SECURITY.md](SECURITY.md).
+**Status.** Early release (`v0.3.7`). The Opengrep-first SAST engine and bundled MIT rule pack shipped in `v0.3.6`; `v0.3.7` is a documentation and metadata patch. From `v0.3.0` on, the tag-triggered release workflow publishes to npm with provenance and creates the signed GitHub Release; `v0.2.14` was published to npm without provenance and without a GitHub Release. Report vulnerabilities via [SECURITY.md](SECURITY.md).
 
 **Accuracy contract.** SecGate's aggregation pipeline is deterministic — given identical scanner output, the same inputs produce JSON-byte-identical findings, score, and gate status across every run. Findings are sorted by scanner, file, line, column and rule, so their order does not depend on which scanner finishes first or on the order a scanner lists its results in. Report files embed a timestamp, so they are byte-identical only when the inputs, the scanner versions and the timestamp are the same: set `SECGATE_TIMESTAMP` (ISO 8601, e.g. `2026-01-01T00:00:00Z`) or, if it is unset, `SOURCE_DATE_EPOCH` (Unix seconds). Both pin `timestamp` in the JSON report and the audit log; an unparsable value exits 2. Without them the timestamp is the wall-clock time. Scanner versions, the SAST engine and its rule pack, and advisory databases are not pinned by SecGate, so scanner output itself changes over time: a newer engine, an edited rule pack or an updated advisory database can make two scans report different findings. `--debug` prints the selected engine, its version, the rule pack version and the rule digest. Two test suites lock the contract:
 
@@ -606,7 +606,7 @@ Each run writes:
 
 ```json
 {
-  "version": "0.3.6",
+  "version": "0.3.7",
   "timestamp": "ISO 8601",
   "target": "/absolute/path",
   "mode": "dry-run | apply",

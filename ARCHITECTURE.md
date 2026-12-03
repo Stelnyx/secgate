@@ -1,6 +1,6 @@
 # SecGate architecture
 
-This document describes how the `@stelnyx/secgate` CLI is built, as of `v0.3.6`
+This document describes how the `@stelnyx/secgate` CLI is built, as of `v0.3.7`
 plus the unreleased Opengrep-first local SAST engine on `main`.
 Every number, threshold and path below comes from the source. When the code
 and this file disagree, the code wins and this file has a bug.

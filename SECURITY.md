@@ -114,8 +114,8 @@ State as checked on 2026-11-12 with `gh release list`, `gh release view` and
 
 From `v0.3.0`, every `vX.Y.Z` tag publishes them through
 `.github/workflows/release.yml`. Checked on 2026-12-03 with `gh release view`
-and `npm view`: `v0.3.0` to `v0.3.4` and `v0.3.6` have GitHub Releases, and
-`v0.3.6` carries every asset below with npm provenance predicate
+and `npm view`: `v0.3.0` to `v0.3.4`, `v0.3.6` and `v0.3.7` have GitHub
+Releases, and `v0.3.7` carries every asset below with npm provenance predicate
 `https://slsa.dev/provenance/v1`. The `v0.3.5` tag stopped in the SLSA
 generator before cosign and npm publish, so it has no release and is not on
 npm; `v0.3.6` is the first published release with the bundled SAST rule pack.

@@ -6,6 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + [Semantic Ver
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-03
+
+### Changed
+- **Opengrep leads everywhere.** README, the package description shown on npm,
+  the landing page and the SECURITY asset history named Semgrep as a peer
+  engine. They now present Opengrep as the SAST engine and Semgrep only as the
+  fallback used when Opengrep is not installed. The landing page also shows the
+  Opengrep install command. No functional change.
+
 ## [0.3.6] - 2026-12-03
 
 ### Fixed
@@ -528,7 +537,8 @@ Initial public release to npm as `@stelnyx/secgate`.
 - npm publish with provenance (`--provenance`).
 - Risk scoring and exit code semantics: exit `0` = clean or low/medium only; exit `1` = CRITICAL or HIGH findings present.
 
-[Unreleased]: https://github.com/Stelnyx/secgate/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/Stelnyx/secgate/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/Stelnyx/secgate/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/Stelnyx/secgate/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/Stelnyx/secgate/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/Stelnyx/secgate/compare/v0.3.3...v0.3.4

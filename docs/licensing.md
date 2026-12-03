@@ -2,7 +2,7 @@
 
 Date: 2026-12-03
 
-Repository: `Stelnyx/SecGate` (`@stelnyx/secgate` 0.3.6)
+Repository: `Stelnyx/SecGate` (`@stelnyx/secgate` 0.3.7)
 
 Scope: factual inventory of the tools SecGate invokes, the licenses published by their upstream projects, the MIT rule pack SecGate ships, and what the npm tarball contains.
 
