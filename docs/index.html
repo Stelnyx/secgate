@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SecGate — A single-command security gate for CI/CD</title>
-<meta name="description" content="SecGate orchestrates Opengrep or Semgrep, Gitleaks, osv-scanner, Trivy and npm audit behind one command. It runs a bundled MIT SAST rule pack locally, normalizes output into one report, and fails the pipeline on CRITICAL or HIGH findings. No account; no telemetry from SecGate itself. MIT.">
+<meta name="description" content="SecGate orchestrates Opengrep, Gitleaks, osv-scanner, Trivy and npm audit behind one command. It runs a bundled MIT SAST rule pack locally, normalizes output into one report, and fails the pipeline on CRITICAL or HIGH findings. No account; no telemetry from SecGate itself. MIT.">
 <meta name="theme-color" content="#0a0a0a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SecGate — A single-command security gate for CI/CD">
@@ -189,7 +189,7 @@ footer .meta{color:var(--faint)}
       <span>Stelnyx</span><span class="sep">/</span><span class="self">SecGate</span>
     </div>
     <h1>Five scanners.<br>One gate. One <span class="accent">exit code</span>.</h1>
-    <p class="lede">SecGate orchestrates <strong>Opengrep or Semgrep, Gitleaks, osv-scanner, Trivy and npm audit</strong> behind a single command. It runs a bundled MIT SAST rule pack locally, normalizes their output into one report, and fails the pipeline on CRITICAL or HIGH findings.</p>
+    <p class="lede">SecGate orchestrates <strong>Opengrep, Gitleaks, osv-scanner, Trivy and npm audit</strong> behind a single command. It runs a bundled MIT SAST rule pack locally, normalizes their output into one report, and fails the pipeline on CRITICAL or HIGH findings.</p>
     <p class="sub">No account. No telemetry from SecGate itself. The report is written to local files. SecGate does not ship its own analysis engine; it ships the local rules. The value is <strong>orchestration, normalization, and one exit code</strong>.</p>
 
     <div class="install" id="install">
@@ -277,7 +277,7 @@ footer .meta{color:var(--faint)}
   <table class="tbl">
     <thead><tr><th>Scanner</th><th>Category</th><th>Network</th></tr></thead>
     <tbody>
-      <tr><td><strong>Opengrep / Semgrep</strong></td><td>SAST: static code with the bundled MIT rule pack; no registry fetch</td><td><span class="tag local">Local</span></td></tr>
+      <tr><td><strong>Opengrep</strong></td><td>SAST: static code with the bundled MIT rule pack; no registry fetch. Semgrep is used only as the fallback when Opengrep is not installed</td><td><span class="tag local">Local</span></td></tr>
       <tr><td><strong>Gitleaks</strong></td><td>Secrets: committed git history only, redacted</td><td><span class="tag local">Local</span></td></tr>
       <tr><td><strong>npm audit</strong></td><td>SCA: Node dependency tree</td><td><span class="tag net">Network</span></td></tr>
       <tr><td><strong>osv-scanner</strong></td><td>Polyglot SCA: npm, PyPI, Go, Cargo, Maven, RubyGems, Packagist, NuGet, Pub</td><td><span class="tag net">Network</span></td></tr>
@@ -313,11 +313,11 @@ footer .meta{color:var(--faint)}
   <h2>Common questions</h2>
   <dl>
     <dt>Does my code leave my machine?</dt>
-    <dd>SecGate itself makes no network calls and writes the report locally. SAST runs the bundled MIT rules through Opengrep or Semgrep and fetches no registry rules. npm audit, osv-scanner and Trivy query advisory databases with dependency data or image coordinates; Trivy also pulls image layers for image scans. On first run, osv-scanner and Trivy may download vulnerability databases; SecGate prints a note before those scanners start. Offline, those advisory scanners degrade or skip and SecGate reports it, so the scan can end INCOMPLETE (exit <code>2</code>).</dd>
+    <dd>SecGate itself makes no network calls and writes the report locally. SAST runs the bundled MIT rules through Opengrep (with Semgrep only as a fallback) and fetches no registry rules. npm audit, osv-scanner and Trivy query advisory databases with dependency data or image coordinates; Trivy also pulls image layers for image scans. On first run, osv-scanner and Trivy may download vulnerability databases; SecGate prints a note before those scanners start. Offline, those advisory scanners degrade or skip and SecGate reports it, so the scan can end INCOMPLETE (exit <code>2</code>).</dd>
     <dt>Is it deterministic?</dt>
     <dd>Yes: given identical scanner output, the same inputs produce JSON-byte-identical findings, score and gate status every run. Report files embed a timestamp; set <code>SECGATE_TIMESTAMP</code> or <code>SOURCE_DATE_EPOCH</code> to pin it. Scanner output itself is not stable over time: SecGate does not pin scanner versions or advisory databases, so scans run at different times can differ. The bundled rule pack has its own version and digest, printed with <code>--debug</code>. Two test suites lock the contract: <code>determinism.mjs</code> and an 11-finding <code>golden-secgate.mjs</code> fixture.</dd>
     <dt>What do I need installed?</dt>
-    <dd>Node ≥ 18. npm audit ships with Node.js. Install Opengrep (preferred) or Semgrep for SAST, plus Gitleaks, osv-scanner and Trivy on your <code>PATH</code>; on macOS, <code>brew install semgrep gitleaks osv-scanner trivy</code> covers the fallback engine and the other scanners. A missing scanner shows as <code>n/a</code> and, when it applies, makes a scan without blocking findings end INCOMPLETE (exit <code>2</code>). Disable scanners you do not want in <code>.secgate.config.json</code>.</dd>
+    <dd>Node ≥ 18. npm audit ships with Node.js. Install <strong>Opengrep</strong> for SAST with its official install script, plus Gitleaks, osv-scanner and Trivy on your <code>PATH</code>; on macOS, <code>brew install gitleaks osv-scanner trivy</code> covers the other scanners. Semgrep is the fallback engine only when Opengrep is not installed. A missing scanner shows as <code>n/a</code> and, when it applies, makes a scan without blocking findings end INCOMPLETE (exit <code>2</code>). Disable scanners you do not want in <code>.secgate.config.json</code>.</dd>
     <dt>Can it handle large workspaces?</dt>
     <dd>SecGate is designed for one project target. It performs a bounded preflight walk, skips dependency/VCS/build/vendor directories, skips symlinks, and exits clearly if a target looks like a multi-project workspace unless <code>--allow-workspace</code> is supplied.</dd>
     <dt>Will it overwhelm me with findings on a legacy repo?</dt>
