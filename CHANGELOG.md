@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + [Semantic Ver
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-03
+
+### Fixed
+- **SLSA provenance on tagged releases.** The reusable SLSA generator was
+  pinned by commit SHA, but it resolves its own builder from the workflow ref
+  and rejects SHAs, so the `v0.3.5` run stopped before cosign and npm publish.
+  The generator now uses its `v2.0.0` release tag, the same commit as the old
+  pin; all other actions remain SHA-pinned. `v0.3.6` is the first published
+  release with the bundled SAST rule pack and Opengrep-first engine.
+
 ## [0.3.5] - 2026-12-03
 
 ### Added
@@ -518,7 +528,8 @@ Initial public release to npm as `@stelnyx/secgate`.
 - npm publish with provenance (`--provenance`).
 - Risk scoring and exit code semantics: exit `0` = clean or low/medium only; exit `1` = CRITICAL or HIGH findings present.
 
-[Unreleased]: https://github.com/Stelnyx/secgate/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/Stelnyx/secgate/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/Stelnyx/secgate/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/Stelnyx/secgate/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/Stelnyx/secgate/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/Stelnyx/secgate/compare/v0.3.2...v0.3.3
