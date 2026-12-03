@@ -8,6 +8,7 @@ import path from "path";
 import { CONFIG_DEFAULTS } from "../lib/config.mjs";
 import { runSemgrep } from "../lib/scanners.mjs";
 import {
+  BUNDLED_RULES_DIR,
   SastSkipError,
   buildSastArgs,
   rulesDigest,
@@ -200,6 +201,23 @@ await test("two identical runs are byte-identical and digest changes with conten
   fs.writeFileSync(path.join(rulesDir, "a.yaml"), "rules: [] # changed\n");
   assert(rulesDigest([rulesDir]) !== before, "digest tracks rule bytes");
   fs.writeFileSync(path.join(rulesDir, "a.yaml"), "rules: []\n");
+});
+
+await test("bundled rule pack ships in the npm tarball", () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert(pkg.files.includes("rules/"), "package.json files allowlist includes rules/");
+  const manifest = JSON.parse(fs.readFileSync(path.join(BUNDLED_RULES_DIR, "manifest.json"), "utf8"));
+  assertEq(manifest.license, "MIT", "rule pack license");
+  const rules = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.ya?ml$/i.test(entry.name)) rules.push(full);
+    }
+  };
+  walk(BUNDLED_RULES_DIR);
+  assert(rules.length >= 30, `expected at least 30 rules, found ${rules.length}`);
 });
 
 try { fs.rmSync(root, { recursive: true, force: true }); } catch {}
