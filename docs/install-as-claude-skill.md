@@ -4,7 +4,7 @@ Install SecGate as a Claude Code slash command (`/security-scan`) in any project
 
 ## Why
 
-No npm install. Works in any project opened in Claude Code. Claude reads flagged files to separate real findings from likely false positives. The skill runs the scanners directly; it does not run the SecGate CLI, so it has no baseline, config file, SARIF or HTML output.
+No npm install. Works in any project opened in Claude Code. Claude reads flagged files to separate real findings from likely false positives. The skill runs the scanners directly; it does not run the SecGate CLI, so it has no baseline, config file, SARIF or HTML output. SAST uses a local rule directory (the SecGate `rules/` pack when available); it never fetches registry rules.
 
 ## This Is an Implementation Task
 
@@ -80,8 +80,8 @@ Open Claude Code in any project. Type `/security-scan .`
 
 | Step | What Claude does |
 |------|-----------------|
-| Detect tools | Checks `which` for semgrep, gitleaks, npm, osv-scanner and trivy |
-| Run scanners | Runs only tools that exist, captures JSON output |
+| Detect tools | Checks `which` for opengrep, semgrep, gitleaks, npm, osv-scanner and trivy |
+| Run scanners | Runs only tools that exist, captures JSON output. SAST uses local rules through Opengrep (preferred) or Semgrep (fallback); no registry fetch |
 | Verify findings | Reads flagged files to confirm vs false-positive |
 | Score | CRITICAL=10pts, HIGH=6pts, MEDIUM=3pts, LOW=1pt |
 | Report | Structured output with findings, locations, fix steps |
@@ -93,7 +93,9 @@ Open Claude Code in any project. Type `/security-scan .`
 
 | Tool | Install |
 |------|---------|
-| semgrep | `brew install semgrep` or `pip install semgrep` |
+| opengrep (preferred for SAST) | `curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh -o install.sh && bash install.sh` |
+| semgrep (SAST fallback) | `brew install semgrep` or `pip install semgrep` |
+| local SAST rules | the SecGate `rules/` directory, or a rule path supplied by the user |
 | gitleaks | `brew install gitleaks` |
 | npm | bundled with Node.js |
 | osv-scanner | `brew install osv-scanner` |

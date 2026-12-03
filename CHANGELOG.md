@@ -7,7 +7,34 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Bundled SAST rule pack and Opengrep-first engine.** `rules/` now ships
+  30 original MIT-licensed rules for JavaScript/TypeScript and Python, with
+  `rules/manifest.json` (pack version `1.0.0`). The SAST step runs those local
+  rules through Opengrep when it is on `PATH`, falling back to Semgrep with the
+  same rules. Neither engine fetches registry rules: `--config=auto`, `p/` and
+  `r/` configs and remote URLs are refused (`lib/sast.mjs`). Findings keep
+  `tool: "semgrep"` and the `semgrep` scanner slot for compatibility.
+- **`sastEngine` and `bundledRules` config keys.** `sastEngine` is `auto`
+  (Opengrep, then Semgrep), `opengrep` or `semgrep`; `bundledRules` defaults to
+  `true` and can be set to `false` to run only `customSemgrepRules`. With no
+  local rules the SAST step is skipped, never replaced by a registry fetch.
+- **Reusable SAST module** (`lib/sast.mjs`): engine resolution, local-only argv
+  assertion, rules version/digest metadata, and `runSast` for a separate host
+  application to reuse.
 - **Local Claude Code rules in `.claude/CLAUDE.md`** (commands, fixtures, PR checklist, release, risk zones), a one-line `AGENTS.md` that imports it for other tools, and an `npm run check` script that runs `check:deps`, `lint` and `test` in the release workflow's order. `.gitignore` keeps ignoring the rest of `.claude/`.
+
+### Changed
+- **SAST runs offline on local rules.** Semgrep is no longer invoked with
+  `--config=auto`; the default coverage is the bundled 30-rule pack, which is
+  smaller than the Semgrep Registry by design. Docs, licensing and notices now
+  describe Opengrep/Semgrep as external engines and the bundled rules as
+  original MIT content (see `docs/adr/0007-own-rules-opengrep.md` and
+  `docs/rules/PROVENANCE.md`).
+
+### Fixed
+- **The npm tarball ships `rules/`.** `package.json` `files` now includes the
+  rule pack, so a published install can run the SAST step; `test/sast.mjs`
+  checks the allowlist, the MIT manifest and the rule count.
 
 ## [0.3.4] - 2026-11-20
 

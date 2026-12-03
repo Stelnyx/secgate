@@ -1,16 +1,18 @@
 # SecGate: local Claude Code rules
 
-`@stelnyx/secgate`, an npm CLI that orchestrates Semgrep, Gitleaks, osv-scanner, Trivy and
-npm audit into one report and one exit code, released by tag with npm trusted publishing.
+`@stelnyx/secgate`, an npm CLI that orchestrates Opengrep or Semgrep, Gitleaks, osv-scanner,
+Trivy and npm audit into one report and one exit code, released by tag with npm trusted publishing.
 Global rules in `~/.claude/CLAUDE.md` apply; this file holds only what is specific here.
 
 ## Commands
 
 - Setup: `npm ci`. Node `>=18` (`engines`); CI, smoke and release run on Node 22.
-  The four external scanners are separate installs on `PATH` (`brew install semgrep
-  gitleaks osv-scanner trivy`); a missing one is reported as `n/a`, not an error.
+  The external scanners are separate installs on `PATH` (`brew install gitleaks
+  osv-scanner trivy`; Opengrep preferred for SAST, Semgrep as fallback — see
+  README); a missing one is reported as `n/a`, not an error. SAST runs the
+  bundled MIT rules in `rules/` locally and never fetches registry rules.
 - Gate: `npm run check` = `check:deps`, `lint`, `test`, in the release workflow's order.
-  `npm test` is 16 `node test/*.mjs` scripts chained with `&&`; `test/smoke.mjs` runs the
+  `npm test` is 17 `node test/*.mjs` scripts chained with `&&`; `test/smoke.mjs` runs the
   real scanners when installed. `npm test` sets `SECGATE_INTERNAL_TEST=1` for smoke only:
   Trivy fs skips `**/test/fixtures` and Trivy image skips Dockerfiles there (`lib/scanners.mjs`).
 - CI also runs `npm run test:coverage` (c8) and a self-scan of the checkout through the
@@ -34,7 +36,8 @@ Global rules in `~/.claude/CLAUDE.md` apply; this file holds only what is specif
 - No scan artifacts. A run writes `secgate-v7-report.json`, `<target-dir-name>.html` and,
   with `--format sarif`, `<target-dir-name>.sarif.json` into the target; never committed.
 - `docs/adr/` records decisions (no network calls from the report, no hosted Semgrep
-  registry rules). Reversing one updates its ADR in the same PR.
+  registry rules, own MIT rules with an Opengrep-first engine). Reversing one updates
+  its ADR in the same PR.
 
 ## Release
 

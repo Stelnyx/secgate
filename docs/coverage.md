@@ -15,7 +15,7 @@ SecGate orchestrates five scanners spanning five categories. No single scanner c
 ```mermaid
 flowchart LR
   SEC[SecGate]
-  SEC --> SEM[Semgrep<br/>SAST]
+  SEC --> SAST[Opengrep / Semgrep<br/>SAST]
   SEC --> GIT[Gitleaks<br/>Secrets]
   SEC --> NPM[npm audit<br/>SCA - Node only]
   SEC --> OSV[osv-scanner<br/>SCA - polyglot]
@@ -28,7 +28,7 @@ flowchart LR
 
 | Category | Scanner | Notes |
 |----------|---------|-------|
-| **SAST** (static code analysis) | Semgrep | Rule-based. Runs `--config=auto` (rules fetched from the Semgrep Registry for the detected languages), plus `customSemgrepRules` when set. |
+| **SAST** (static code analysis) | Opengrep or Semgrep | Rule-based. Runs the bundled MIT rule pack in `rules/` (JavaScript/TypeScript and Python) through Opengrep when available, otherwise Semgrep. No registry fetch. Add local rules with `customSemgrepRules`; both engines accept the Semgrep rule DSL. |
 | **SCA — Node** (dependency CVE) | npm audit | Runs only when `package.json` is in the target root; needs a lockfile. Uses the npm registry's advisory data. |
 | **SCA — polyglot** (multi-ecosystem CVE) | osv-scanner | Reads the lockfiles and manifests osv-scanner supports (npm, PyPI, Go, Cargo, Maven and others). Uses the OSV.dev advisory DB. Overlaps with npm audit for Node — both run. |
 | **Secrets** (credentials in git history) | Gitleaks | `gitleaks detect` scans the git history of the repository that contains the target, not uncommitted files. Outside a git repository it is skipped (a coverage gap). Runs with `--redact`. |
@@ -45,7 +45,7 @@ flowchart LR
 Some categories have deliberate overlap for defense in depth:
 
 - **Node dependencies** — both `npm audit` and `osv-scanner` run. They pull from different advisory sources (GitHub Advisories vs OSV.dev). Findings are surfaced separately per scanner in the report; deduplication by CVE ID is planned but not yet implemented.
-- **Dockerfile** — Semgrep has Dockerfile rules; Trivy scans Dockerfile for misconfig, and SecGate separately asks Trivy to scan discovered base images. Different lenses (code smell vs policy vs base-image CVEs), all kept.
+- **Dockerfile** — Trivy scans Dockerfile for misconfiguration, and SecGate separately asks Trivy to scan discovered base images. SecGate's bundled SAST rules cover JavaScript/TypeScript and Python only, so there is no SAST/Dockerfile overlap; custom local rules can add it.
 
 ---
 
@@ -63,7 +63,7 @@ full image-layer scanning.
 
 ### 2. Private SAST rule packs
 
-SecGate runs Semgrep with `--config=auto` only. Semgrep Pro rules are not invoked. Custom rules can be added with `customSemgrepRules` in `.secgate.config.json` (a path inside the target, passed as an extra `--config`). Semgrep-maintained registry rules are under the [Semgrep Rules License v1.0](https://semgrep.dev/legal/rules-license), which limits them to internal use.
+SecGate runs its own MIT rule pack in `rules/` (30 rules for JavaScript/TypeScript and Python, pack version `1.0.0`) through Opengrep or Semgrep. It never uses `--config=auto` and does not fetch Semgrep-maintained registry rules; `p/`, `r/` and URL configs are refused. Custom rules can be added with `customSemgrepRules` in `.secgate.config.json` (a path inside the target, passed as an extra local `--config`). Semgrep Pro rules are not invoked. See [`rules/PROVENANCE.md`](rules/PROVENANCE.md) and [ADR-0007](adr/0007-own-rules-opengrep.md).
 
 ### 3. License policy enforcement
 
@@ -77,9 +77,9 @@ No analysis of pre-built binaries (JAR internals, Go binary SBOM extraction). os
 
 Gitleaks history scanning depends on the repo being cloned with full history. CI defaults to shallow clones; use `fetch-depth: 0` in `actions/checkout` for full coverage.
 
-### 6. SAST in languages Semgrep lacks rules for
+### 6. SAST in languages the bundled rules do not cover
 
-Coverage tracks Semgrep's OSS ruleset. Newer or niche languages may have thin rule coverage.
+Coverage tracks the bundled pack (JavaScript/TypeScript and Python), not a registry ruleset. Newer or niche languages, and Dockerfile SAST, need custom rules through `customSemgrepRules`.
 
 ---
 

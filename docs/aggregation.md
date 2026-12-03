@@ -1,6 +1,6 @@
 # Aggregation rules
 
-SecGate runs five external scanners in parallel and merges their output into one normalized report. This document is the contract for what happens between raw scanner output and `secgate-v7-report.json`.
+SecGate runs five external scanners in parallel and merges their output into one normalized report. The SAST slot runs the bundled MIT rule pack locally through Opengrep (preferred) or Semgrep (fallback); no registry rules are fetched. This document is the contract for what happens between raw scanner output and `secgate-v7-report.json`.
 
 The behavior is exercised by `test/determinism.mjs` (locks ordering / dedup invariants) and `test/golden-secgate.mjs` (locks count, score, and gate status against a hand-crafted fixture). If you change anything documented below, update both tests in the same PR.
 
@@ -29,9 +29,9 @@ When every scanner has finished, `findings[]` is sorted with `compareFindings` (
 
 | Tier        | Penalty | Maps from upstream                                              |
 |-------------|--------:|------------------------------------------------------------------|
-| `CRITICAL`  |  -25    | numeric CVSS ≥ 9, Gitleaks secrets, secret-like Semgrep rules, scanner-reported `CRITICAL` |
-| `HIGH`      |  -10    | numeric CVSS 7.0–8.9, Semgrep `ERROR`, scanner-reported `HIGH`   |
-| `MEDIUM`    |   -3    | numeric CVSS 4.0–6.9, Semgrep `WARNING`, npm `moderate`          |
+| `CRITICAL`  |  -25    | numeric CVSS ≥ 9, Gitleaks secrets, secret-class SAST rules, scanner-reported `CRITICAL` |
+| `HIGH`      |  -10    | numeric CVSS 7.0–8.9, SAST `ERROR`, scanner-reported `HIGH`      |
+| `MEDIUM`    |   -3    | numeric CVSS 4.0–6.9, SAST `WARNING`, npm `moderate`             |
 | `LOW`       |   -1    | numeric CVSS < 4.0, `INFO`, `NOTE`, `INFORMATIONAL`, `NEGLIGIBLE`, scanner-reported `LOW` |
 | `UNKNOWN`   |    0    | scanner provided no severity or an unrecognized value           |
 
@@ -87,7 +87,9 @@ SecGate's aggregated count for any given scanner is guaranteed to equal the raw 
 3. findings dropped by inline `secgate:ignore` comments,
 4. duplicates collapsed by the dedup key.
 
-A cross-check test against the raw scanner output (e.g. running `semgrep --json` and diffing the result count) is tracked in the follow-up issue to [#66](https://github.com/Stelnyx/SecGate/issues/66). It requires the scanner binary in CI and a hermetic fixture repo, both of which are deferred until the local determinism and golden contracts are settled.
+A cross-check test against the raw scanner output (e.g. running Opengrep or Semgrep with the bundled local rules and `--json`, then diffing the result count) is tracked in the follow-up issue to [#66](https://github.com/Stelnyx/SecGate/issues/66). It requires the engine binary in CI and a hermetic fixture repo, both of which are deferred until the local determinism and golden contracts are settled.
+
+The SAST engine, engine version, rule-pack version and rules digest are printed only with `--debug`; they are intentionally not report fields, so the JSON/SARIF schema and golden snapshots stay unchanged. See [`coverage.md`](coverage.md) and [`rules/PROVENANCE.md`](rules/PROVENANCE.md).
 
 ---
 

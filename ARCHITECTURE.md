@@ -1,6 +1,7 @@
 # SecGate architecture
 
-This document describes how the `@stelnyx/secgate` CLI is built, as of `v0.3.3`.
+This document describes how the `@stelnyx/secgate` CLI is built, as of `v0.3.4`
+plus the unreleased Opengrep-first local SAST engine on `main`.
 Every number, threshold and path below comes from the source. When the code
 and this file disagree, the code wins and this file has a bug.
 
@@ -13,16 +14,19 @@ Related: [threat model](docs/threat-model.md), [coverage matrix](docs/coverage.m
 SecGate is a Node.js (`>=18`, ES modules) CLI that:
 
 1. walks the target directory once with hard limits (preflight),
-2. runs up to five external scanners in parallel (Semgrep, Gitleaks, npm audit,
-   osv-scanner, Trivy; Trivy runs a filesystem scan and a base-image scan),
+2. runs up to five external scanners in parallel (SAST via Opengrep or Semgrep,
+   Gitleaks, npm audit, osv-scanner, Trivy; Trivy runs a filesystem scan and a
+   base-image scan),
 3. normalizes every hit into one finding shape,
 4. computes a gate status, a 0-100 Security Score and a risk score,
 5. writes a JSON report, an HTML report and, on request, a SARIF 2.1.0 file,
 6. exits `0` (PASS), `1` (FAIL) or `2` (INCOMPLETE or usage error).
 
-SecGate has no analysis engine of its own. Every finding comes from a wrapped
-scanner, except one policy finding (`no-lockfile`) that SecGate emits itself.
-The only runtime dependency is `@stelnyx/report-theme` (HTML shell and CSS).
+SecGate has no analysis engine of its own. It ships an original MIT SAST rule
+pack (`rules/`) and runs it through Opengrep (preferred) or Semgrep. Every
+finding comes from a wrapped scanner, except one policy finding (`no-lockfile`)
+that SecGate emits itself. The only runtime dependency is
+`@stelnyx/report-theme` (HTML shell and CSS).
 
 ## Module map
 
@@ -32,6 +36,7 @@ The only runtime dependency is `@stelnyx/report-theme` (HTML shell and CSS).
 | `lib/config.mjs` | Loads `.secgate.config.json` from the target, applies defaults (`CONFIG_DEFAULTS`), confines `baselineFile` and `customSemgrepRules` to the target, implements `--ignore-target-policy`. |
 | `lib/walk.mjs` | Bounded preflight walk (`scanTargetTree`): file, depth, size and time limits, excluded directories, symlink skipping, Dockerfile discovery, workspace detection data. |
 | `lib/scanners.mjs` | One `run*` function per scanner, the finding processor (`makeFindingProcessor`), inline suppression, severity mapping for Semgrep and OSV, and the total order `compareFindings`. |
+| `lib/sast.mjs` | Reusable SAST module: engine resolution (Opengrep, then Semgrep), local-only argv assertion, rule version/digest metadata, `runSast`. |
 | `lib/utils.mjs` | Process execution with timeouts (`runToolAsync`, `runTool`), `PATH` lookup (`toolExists`), `normalizeSeverity`, glob matching (`matchPattern`), `parseToolJson`. |
 | `lib/baseline.mjs` | Read, write and apply the baseline file. |
 | `lib/intelligence.mjs` | `analyze` (risk score, attack surface, reasoning, recommendations) and `remediate` (fix plan, `--apply` execution of `npm audit fix`). |
@@ -52,6 +57,7 @@ flowchart LR
   CLI[secgate.js]
   CFG[lib/config.mjs]
   SCN[lib/scanners.mjs]
+  SAST[lib/sast.mjs]
   BAS[lib/baseline.mjs]
   INT[lib/intelligence.mjs]
   REP[lib/report.mjs]
@@ -67,8 +73,10 @@ flowchart LR
   CLI --> REP
   CLI --> SCO
   CLI --> WLK
+  SCN --> SAST
   SCN --> UTL
   SCN --> WLK
+  SAST --> UTL
   INT --> UTL
   REP --> CON
   REP --> THM
@@ -177,7 +185,7 @@ sequenceDiagram
 
 | Scanner | Command | Accepted exit codes | Signature | Type | Severity source |
 |---|---|---|---|---|---|
-| Semgrep | `semgrep [--config=<customSemgrepRules>] --config=auto --json <target>` | 0, 1 | `check_id` | `code` | `ERROR`→HIGH, `WARNING`→MEDIUM, `INFO`/`NOTE`→LOW, other→MEDIUM; secret-like rules (category `security` plus a secret keyword, or CWE-798/259/321/522)→CRITICAL |
+| Semgrep / Opengrep | `opengrep scan --config=<bundled rules dir> [--config=<custom>] --json --timeout=<s> <target>`; Semgrep fallback adds `--metrics=off --disable-version-check`. Opengrep is preferred when both are on `PATH` | 0, 1 | `check_id` | `code` | `ERROR`→HIGH, `WARNING`→MEDIUM, `INFO`/`NOTE`→LOW, other→MEDIUM; secret-like rules (category `security` plus a secret keyword, or CWE-798/259/321/522)→CRITICAL |
 | Gitleaks | `gitleaks detect --source <target> --report-format json --report-path <tmp> --redact` (env `LC_ALL=C`) | 0, 1 | `RuleID` | `secret` | always CRITICAL |
 | npm audit | `npm audit --json` (cwd = target) | not checked; JSON `error` means error | package name | `dependency` | npm `severity` |
 | osv-scanner | `osv-scanner --format json -r <target>` | 0, 1, 128 (128 = no package sources, skipped) | `<ecosystem>:<name>@<id>` | `dependency` | numeric CVSS in `severity[].score`, then `database_specific.severity`, then text, else UNKNOWN |
@@ -195,6 +203,12 @@ Details that matter:
   (`Dockerfile` or `*.Dockerfile`, at most `--max-file-size`), skips `scratch`
   and earlier build-stage names, and honors `excludePaths`. Image findings
   carry tool `trivy`, so the SARIF `trivyImage` run has no results.
+- The SAST step is local-only. `lib/sast.mjs` resolves the engine
+  (`engineBinary` > `sastEngine` > `auto`: Opengrep, then Semgrep), passes one
+  or more local `--config=<dir>` values, refuses `auto`/`p/`/`r/`/URL configs,
+  and strips `SEMGREP_RULES` (plus Semgrep metrics/version env) from the child
+  environment. `bundledRules: false` runs only `customSemgrepRules`; with no
+  local rules the step is skipped.
 - `normalizeSeverity` (`lib/utils.mjs`) maps `MODERATE` and `WARNING` to
   MEDIUM, `ERROR` to HIGH, `INFO`, `NOTE`, `INFORMATIONAL` and `NEGLIGIBLE` to
   LOW, and anything unknown to UNKNOWN.
@@ -258,8 +272,8 @@ minus 5 and severity is not CRITICAL; or the signature matches
 CI it is attacker-controlled. Keys and defaults are in `CONFIG_DEFAULTS`
 (`lib/config.mjs`) and the [JSON Schema](docs/config.schema.json): `failOn`,
 `scanners`, `severityOverrides`, `ignore`, `excludePaths`, `baselineFile`,
-`customSemgrepRules`, `requireScanners`, `profile`. Invalid JSON prints an
-error and uses the defaults. `--ignore-target-policy` replaces `failOn`,
+`customSemgrepRules`, `sastEngine`, `bundledRules`, `requireScanners`, `profile`.
+Invalid JSON prints an error and uses the defaults. `--ignore-target-policy` replaces `failOn`,
 `ignore`, `excludePaths` and `severityOverrides` with the defaults; it does not
 touch `scanners`, `requireScanners`, inline suppressions or the baseline file.
 Precedence: CLI flag, then config file, then defaults.
@@ -299,14 +313,14 @@ The steps below follow the existing scanners. See
   result order do not change the report (`test/determinism.mjs`).
 - `SECGATE_TIMESTAMP` (ISO 8601) or `SOURCE_DATE_EPOCH` (seconds) pins the
   report and audit-log timestamps; an invalid value exits `2`.
-- Not pinned: scanner versions, rule sets and vulnerability databases; the
-  baseline `generatedAt` (always wall-clock); the stale-CVE cutoff, which uses
-  the current year; SARIF `driver.version`, read by running
+- Not pinned: scanner versions, the SAST engine and its rule pack, advisory
+  databases; the baseline `generatedAt` (always wall-clock); the stale-CVE
+  cutoff, which uses the current year; SARIF `driver.version`, read by running
   `<binary> --version` (5 s timeout).
 - SecGate's own code opens no network connections and sends no telemetry.
-  The scanners do: Semgrep fetches `--config=auto` rules from the Semgrep
-  Registry, npm audit and osv-scanner query advisory APIs, Trivy downloads its
-  databases and pulls images.
+  The SAST step is local and fetches nothing (the Semgrep fallback also
+  disables metrics and version checks). npm audit and osv-scanner query
+  advisory APIs; Trivy downloads its databases and pulls images.
 - The HTML report makes no external requests. `lib/report.mjs` passes
   `skipInterFont: true` to the `@stelnyx/report-theme` shell, so the file
   has no Google Fonts links and renders with system fonts
@@ -314,7 +328,7 @@ The steps below follow the existing scanners. See
 
 ## Testing layout
 
-`npm test` runs 16 plain Node scripts in sequence (no test framework);
+`npm test` runs 17 plain Node scripts in sequence (no test framework);
 `npm run test:coverage` wraps it with `c8`. Most CLI tests put stub scanner
 binaries first on `PATH` and run `secgate.js` against a temp directory.
 

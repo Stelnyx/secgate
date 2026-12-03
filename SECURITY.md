@@ -113,8 +113,8 @@ State as checked on 2026-11-12 with `gh release list`, `gh release view` and
   Release, so it has none of these assets.
 
 From `v0.3.0`, every `vX.Y.Z` tag produces them through
-`.github/workflows/release.yml`. Checked on 2026-11-20 with `gh release view`
-and `npm view`: `v0.3.0` to `v0.3.3` have GitHub Releases, and `v0.3.3` carries
+`.github/workflows/release.yml`. Checked on 2026-12-03 with `gh release view`
+and `npm view`: `v0.3.0` to `v0.3.4` have GitHub Releases, and `v0.3.4` carries
 every asset below with npm provenance predicate `https://slsa.dev/provenance/v1`.
 
 | Artifact | Filename pattern | Purpose |

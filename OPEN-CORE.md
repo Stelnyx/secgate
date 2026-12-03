@@ -12,7 +12,8 @@ This document defines what stays MIT-licensed and free in SecGate forever, and w
 
 These capabilities are shipped today and will not move behind a paywall:
 
-- **Scan orchestration** — wrapping and running Semgrep, Gitleaks, osv-scanner, Trivy, npm audit
+- **Scan orchestration** — wrapping and running Opengrep or Semgrep for SAST, plus Gitleaks, osv-scanner, Trivy and npm audit
+- **Bundled SAST rules** — the original MIT rule pack in `rules/`, run locally by either engine
 - **Finding normalization** — unified severity model, deduplication, `addFinding()` pipeline
 - **SARIF 2.1.0 output** — standard format, no lock-in
 - **JSON report** — full schema, machine-readable, no proprietary fields
@@ -22,7 +23,7 @@ These capabilities are shipped today and will not move behind a paywall:
 - **Inline suppressions** — `secgate:ignore` comments, counted per rule in the report
 - **Config file** — `.secgate.config.json`, severity overrides, scanner toggles, profile selection
 - **CLI** — `secgate`, `npx @stelnyx/secgate`, GitHub composite Action
-- **Local use** — no telemetry, no account, and no network calls from SecGate's own code (the wrapped scanners still fetch rules and advisory data)
+- **Local use** — no telemetry, no account, and no network calls from SecGate's own code (SAST uses the local MIT rules; the other wrapped scanners fetch advisory data)
 
 If you build on any of the above today, it will still be there and free in 18 months.
 
@@ -45,7 +46,7 @@ These do not exist. They are candidates for a future paid tier. None of them rem
 
 Building any of these requires revenue to justify. They will not ship as OSS because they require hosted infrastructure that costs money to run. If they ship, they will be priced transparently with a public self-hosted option where feasible.
 
-A hosted service would not run Semgrep-maintained registry rules on customer code: the [Semgrep Rules License v1.0](https://semgrep.dev/legal/rules-license) limits them to the user's own internal business purposes. Any hosted scanning would use rules licensed for that use. Today SecGate ships no rules; it runs the user's own `semgrep` on the user's machine. See [ADR-0006](docs/adr/0006-no-hosted-semgrep-registry-rules.md).
+A hosted service would not run Semgrep-maintained registry rules on customer code: the [Semgrep Rules License v1.0](https://semgrep.dev/legal/rules-license) limits them to the user's own internal business purposes. Any hosted scanning would use rules licensed for that use. Today SecGate ships its own MIT rule pack in `rules/` and runs it locally through Opengrep or Semgrep; it does not fetch registry rules. See [ADR-0006](docs/adr/0006-no-hosted-semgrep-registry-rules.md) and [ADR-0007](docs/adr/0007-own-rules-opengrep.md).
 
 ---
 
@@ -63,4 +64,4 @@ Before adding any capability to the paid tier, the question is: does this remove
 
 ---
 
-*Last updated: 2026-04-23*
+*Last updated: 2026-12-03*
